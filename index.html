@@ -408,6 +408,8 @@
                         <span class="text-slate-500">庫存狀態篩選：</span>
                         <select id="inv-filter-status" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white outline-none">
                             <option value="all">全部商品</option>
+                            <option value="preorder">🎁 預購商品</option>
+                            <option value="regular">📦 不是預購商品 (現貨)</option>
                             <option value="low">⚠️ 低庫存預警 (&lt;= 10)</option>
                             <option value="normal">✅ 庫存充足</option>
                         </select>
@@ -418,8 +420,9 @@
                         <thead>
                             <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 font-semibold">
                                 <th class="py-3 px-4">條碼 / 品號</th>
+                                <th class="py-3 px-4">狀態 / 日期</th>
                                 <th class="py-3 px-4">商品名稱</th>
-                                <th class="py-3 px-4">分類</th>
+                                <th class="py-3 px-4">分類 / 單位</th>
                                 <th class="py-3 px-4 text-right">進貨價</th>
                                 <th class="py-3 px-4 text-right">市場價</th>
                                 <th class="py-3 px-4 text-right">售價</th>
@@ -1045,24 +1048,50 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL: 新增商品品項 (含進貨價、市場價、售價) ==================== -->
-    <div id="product-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+    <!-- ==================== MODAL: 新增商品品項 (預購/非預購雙模式) ==================== -->
+    <div id="product-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 my-auto space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="font-bold text-slate-900 text-base">➕ 新增商品品項（進貨價・市場價・售價）</h3>
+                <h3 class="font-bold text-slate-900 text-base">➕ 新增商品品項</h3>
                 <button id="close-product-modal-btn" type="button" class="text-slate-400 hover:text-slate-600 text-sm font-bold">✕</button>
             </div>
             <div class="space-y-3 text-xs sm:text-sm">
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-semibold text-slate-700 mb-1">商品條碼 / 品號</label>
-                        <input id="new-prod-code" type="text" placeholder="如 47100001 (8位數條碼)" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:border-blue-500">
+                <!-- 1. 一開始先選擇目前狀態：預購商品 / 不是預購商品 -->
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <label class="block font-extrabold text-slate-800">1. 請先選擇目前狀態 *</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="new-prod-status-regular-btn" type="button" class="py-2 px-3 rounded-xl font-extrabold text-xs sm:text-sm bg-blue-600 text-white shadow-2xs transition">📦 不是預購商品</button>
+                        <button id="new-prod-status-preorder-btn" type="button" class="py-2 px-3 rounded-xl font-bold text-xs sm:text-sm bg-white text-slate-600 border border-slate-300 hover:bg-purple-50 transition">🎁 預購商品</button>
                     </div>
+                    <p class="text-[11px] text-slate-500">如選擇「預購商品」，未來商品到貨後可於庫存管理手動改為「不是預購商品」並補填進貨價、市場價、售價與庫存。</p>
+                </div>
+
+                <!-- 2 & 3. 不管目前狀態是甚麼都要選擇：商品分類 & 單位 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-700 mb-1">商品分類</label>
+                        <label class="block font-semibold text-slate-700 mb-1">2. 選擇商品分類 *</label>
                         <select id="new-prod-cat" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:border-blue-500"></select>
                     </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">3. 選擇單位 *</label>
+                        <div class="flex gap-1.5">
+                            <select id="new-prod-unit" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:border-blue-500">
+                                <option value="包">包</option>
+                                <option value="盒">盒</option>
+                                <option value="箱">箱</option>
+                                <option value="件">件</option>
+                                <option value="張">張</option>
+                                <option value="個">個</option>
+                                <option value="組">組</option>
+                                <option value="套">套</option>
+                                <option value="__custom__">✏️ 自訂單位...</option>
+                            </select>
+                            <input id="new-prod-unit-custom" type="text" placeholder="輸入單位" class="hidden w-24 px-2.5 py-2 rounded-xl border border-blue-400 outline-none text-xs">
+                        </div>
+                    </div>
                 </div>
+
+                <!-- 快速新增分類 -->
                 <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                     <input id="modal-custom-cat-input" type="text" placeholder="在此輸入新分類名稱..." class="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none bg-white">
                     <div class="inline-flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-slate-300 text-xs">
@@ -1072,26 +1101,52 @@
                     </div>
                     <button id="modal-add-cat-btn" type="button" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold whitespace-nowrap">＋ 新增分類</button>
                 </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">商品名稱 *</label>
-                    <input id="new-prod-name" type="text" placeholder="請輸入商品完整名稱" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:border-blue-500">
+
+                <!-- 4. 不管目前狀態是甚麼都要打商品名稱 (+ 選填條碼) -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block font-semibold text-slate-700 mb-1">4. 商品名稱 *</label>
+                        <input id="new-prod-name" type="text" placeholder="請輸入商品完整名稱" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">條碼 / 品號</label>
+                        <input id="new-prod-code" type="text" placeholder="選填(8位數字)" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none focus:border-blue-500">
+                    </div>
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+
+                <!-- 5B. 不是預購商品：進貨價、市場價、售價、初始庫存 -->
+                <div id="new-prod-regular-fields" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-blue-50/50 border border-blue-200">
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">進貨價 ($)</label>
-                        <input id="new-prod-cost" type="number" min="0" value="35" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none">
+                        <input id="new-prod-cost" type="number" min="0" value="35" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono outline-none">
                     </div>
                     <div>
                         <label class="block font-semibold text-amber-700 mb-1">市場價 ($)</label>
-                        <input id="new-prod-market-price" type="number" min="0" value="60" class="w-full px-3 py-2 rounded-xl border border-amber-300 font-mono outline-none">
+                        <input id="new-prod-market-price" type="number" min="0" value="60" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white font-mono outline-none">
                     </div>
                     <div>
                         <label class="block font-semibold text-blue-700 mb-1">售價 ($)</label>
-                        <input id="new-prod-price" type="number" min="0" value="50" class="w-full px-3 py-2 rounded-xl border-2 border-blue-400 font-mono font-bold text-blue-700 outline-none">
+                        <input id="new-prod-price" type="number" min="0" value="50" class="w-full px-3 py-2 rounded-xl border-2 border-blue-400 bg-white font-mono font-bold text-blue-700 outline-none">
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">初始庫存</label>
-                        <input id="new-prod-stock" type="number" min="0" value="50" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none">
+                        <input id="new-prod-stock" type="number" min="0" value="50" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono outline-none">
+                    </div>
+                </div>
+
+                <!-- 5A & 6. 預購商品專屬欄位：到貨日期/不確定 (2選1) + 新商品出的日期 -->
+                <div id="new-prod-preorder-fields" class="hidden p-3.5 rounded-xl bg-purple-50/70 border border-purple-200 space-y-3">
+                    <div>
+                        <label class="block font-bold text-purple-900 mb-1.5">5. 到貨日期 / 不確定（2 選 1）*</label>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button id="new-prod-arr-date-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-purple-600 text-white transition">📅 指定到貨日期</button>
+                            <button id="new-prod-arr-unknown-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-300 transition">❓ 不確定</button>
+                            <input id="new-prod-arrival-date" type="date" class="flex-1 min-w-[140px] px-3 py-1.5 rounded-xl border border-purple-300 bg-white font-mono text-xs outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-purple-900 mb-1">6. 新商品出的日期（發售日）*</label>
+                        <input id="new-prod-release-date" type="date" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white font-mono outline-none">
                     </div>
                 </div>
             </div>
@@ -1131,36 +1186,61 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL: 修改商品進貨價、市場價、售價與庫存 ==================== -->
-    <div id="edit-price-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+    <!-- ==================== MODAL: 修改商品狀態、三價與庫存 ==================== -->
+    <div id="edit-price-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 my-auto space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="font-extrabold text-slate-900 text-base">✏️ 修改商品進貨價、市場價、售價與庫存</h3>
+                <h3 class="font-extrabold text-slate-900 text-base">✏️ 修改商品狀態、三價與庫存</h3>
                 <button id="close-edit-price-modal-btn" type="button" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
             </div>
             <input id="edit-price-prod-id" type="hidden">
             <div class="space-y-3 text-xs sm:text-sm">
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">商品名稱</label>
-                    <input id="edit-price-prod-name" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 outline-none">
-                </div>
-                <div class="grid grid-cols-3 gap-2.5">
-                    <div>
-                        <label class="block font-semibold text-slate-700 mb-1">進貨價 ($)</label>
-                        <input id="edit-price-cost-input" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-amber-700 mb-1">市場價 ($)</label>
-                        <input id="edit-price-market-input" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-amber-300 font-mono outline-none">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-blue-700 mb-1">售價 ($)</label>
-                        <input id="edit-price-price-input" type="number" min="0" class="w-full px-3 py-2 rounded-xl border-2 border-blue-400 font-mono font-bold text-blue-700 outline-none">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <label class="block font-bold text-slate-800">目前商品狀態（到貨後可手動改為「不是預購商品」）</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="edit-prod-status-regular-btn" type="button" class="py-2 px-3 rounded-xl font-extrabold text-xs bg-blue-600 text-white transition">📦 不是預購商品</button>
+                        <button id="edit-prod-status-preorder-btn" type="button" class="py-2 px-3 rounded-xl font-bold text-xs bg-white text-slate-600 border border-slate-300 transition">🎁 預購商品</button>
                     </div>
                 </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">目前庫存數量 (件)</label>
-                    <input id="edit-price-stock-input" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block font-semibold text-slate-700 mb-1">商品名稱</label>
+                        <input id="edit-price-prod-name" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-800 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">單位</label>
+                        <input id="edit-price-unit-input" type="text" placeholder="包/盒/箱/件" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none">
+                    </div>
+                </div>
+                <div id="edit-prod-preorder-dates-wrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-xl bg-purple-50/70 border border-purple-200">
+                    <div>
+                        <label class="block font-semibold text-purple-900 mb-1">到貨日期（可填「不確定」）</label>
+                        <input id="edit-price-arrival-input" type="text" placeholder="YYYY-MM-DD 或 不確定" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white font-mono outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-purple-900 mb-1">新商品出的日期</label>
+                        <input id="edit-price-release-input" type="date" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white font-mono outline-none">
+                    </div>
+                </div>
+                <div id="edit-prod-regular-fields-wrap" class="space-y-3">
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">進貨價 ($)</label>
+                            <input id="edit-price-cost-input" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-amber-700 mb-1">市場價 ($)</label>
+                            <input id="edit-price-market-input" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-amber-300 font-mono outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-blue-700 mb-1">售價 ($)</label>
+                            <input id="edit-price-price-input" type="number" min="0" class="w-full px-3 py-2 rounded-xl border-2 border-blue-400 font-mono font-bold text-blue-700 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">目前庫存數量</label>
+                        <input id="edit-price-stock-input" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none">
+                    </div>
                 </div>
             </div>
             <div class="flex gap-2 pt-2">
@@ -1170,11 +1250,11 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL: 新增客人預購單 ==================== -->
+    <!-- ==================== MODAL: 新增客人預購單（從已新增之預購商品挑選） ==================== -->
     <div id="preorder-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 my-auto space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="font-extrabold text-slate-900 text-base">🎁 新增客人預購單（含進貨價・市場價・預購售價）</h3>
+                <h3 class="font-extrabold text-slate-900 text-base">🎁 新增客人預購單</h3>
                 <button id="close-preorder-modal-btn" type="button" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
@@ -1186,25 +1266,20 @@
                     <label class="block font-semibold text-slate-700 mb-1">聯絡電話 *</label>
                     <input id="pre-cust-phone" type="text" placeholder="如：0912-345-678" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none">
                 </div>
-                <div class="sm:col-span-2">
-                    <label class="block font-semibold text-slate-700 mb-1">預購商品名稱 *</label>
-                    <input id="pre-item-name" type="text" placeholder="請輸入預購商品名稱" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none">
-                </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">商品分類</label>
-                    <select id="pre-item-cat" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none"></select>
+                <div class="sm:col-span-2 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block font-bold text-purple-900">選擇已新增的預購商品 *</label>
+                        <button id="pre-quick-add-prod-btn" type="button" class="text-[11px] font-bold text-purple-700 hover:underline">＋ 前往新增預購商品</button>
+                    </div>
+                    <select id="pre-prod-select" class="w-full px-3 py-2.5 rounded-xl border-2 border-purple-300 bg-white font-semibold text-slate-800 outline-none focus:border-purple-500"></select>
+                    <div id="pre-selected-prod-info" class="hidden p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-900 flex flex-wrap gap-x-4 gap-y-1"></div>
+                    <div id="pre-no-prod-alert" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-800 font-semibold">
+                        目前尚無「預購商品」！請先點擊右上角「＋ 前往新增預購商品」，並於狀態選擇「🎁 預購商品」建立後再進行登記。
+                    </div>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">預購數量 *</label>
                     <input id="pre-item-qty" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none">
-                </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">預估進貨價 ($)</label>
-                    <input id="pre-item-cost" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none">
-                </div>
-                <div>
-                    <label class="block font-semibold text-amber-700 mb-1">市場價 ($)</label>
-                    <input id="pre-item-market-price" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-amber-300 font-mono outline-none">
                 </div>
                 <div>
                     <label class="block font-semibold text-blue-700 mb-1">預購售價 ($) *</label>
@@ -1215,7 +1290,7 @@
                     <input id="pre-deposit-paid" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border-2 border-emerald-400 font-mono font-bold text-emerald-700 outline-none">
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-700 mb-1">訂金付款方式</label>
+                    <label class="block font-semibold text-slate-700 mb-1">訂金付款方式 *</label>
                     <select id="pre-pay-method" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none">
                         <option value="現金">💵 現金</option>
                         <option value="轉帳">🏦 轉帳</option>
@@ -1223,13 +1298,13 @@
                         <option value="電子支付">📱 電子支付</option>
                     </select>
                 </div>
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">預計到貨日</label>
-                    <input id="pre-arrival-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none">
+                <div class="sm:col-span-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs font-mono">
+                    <span class="text-slate-600">商品總價：<strong id="pre-live-total" class="text-slate-900">NT$ 0</strong></span>
+                    <span class="text-blue-700">待補尾款：<strong id="pre-live-balance" class="text-blue-700">NT$ 0</strong></span>
                 </div>
                 <div class="sm:col-span-2">
                     <label class="block font-semibold text-slate-700 mb-1">備註說明</label>
-                    <input id="pre-note" type="text" placeholder="選填備註..." class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none">
+                    <input id="pre-note" type="text" placeholder="選填備註說明..." class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none">
                 </div>
             </div>
             <div class="flex gap-2 pt-2">
@@ -1808,7 +1883,7 @@
 
         function syncCategorySelects() {
             ensureCategoriesList();
-            ['new-prod-cat', 'pre-item-cat'].forEach(selId => {
+            ['new-prod-cat'].forEach(selId => {
                 const sel = document.getElementById(selId);
                 if (!sel) return;
                 const cur = sel.value;
@@ -1983,7 +2058,7 @@
                     <div>
                         <div class="flex items-center justify-between gap-1 mb-2">
                             <span class="text-2xl">${prod.icon || '🃏'}</span>
-                            <span class="text-[11px] font-mono px-2 py-0.5 rounded ${lowStock ? 'bg-rose-50 text-rose-600 font-bold' : 'bg-slate-100 text-slate-500'}">庫存 ${prod.stock}</span>
+                            <span class="text-[11px] font-mono px-2 py-0.5 rounded ${prod.isPreorder ? 'bg-purple-100 text-purple-700 font-bold' : (lowStock ? 'bg-rose-50 text-rose-600 font-bold' : 'bg-slate-100 text-slate-500')}">${prod.isPreorder ? '🎁 預購商品' : `庫存 ${prod.stock} ${prod.unit || '件'}`}</span>
                         </div>
                         <div class="text-[11px] text-slate-400 font-mono">#${prod.code} · ${prod.category}</div>
                         <h4 class="font-bold text-slate-800 text-sm mt-0.5 line-clamp-2">${prod.name}</h4>
@@ -2000,7 +2075,13 @@
                         <span class="text-xs bg-blue-50 text-blue-600 font-bold px-2.5 py-1 rounded-lg">＋ 入單</span>
                     </div>
                 `;
-                card.addEventListener('click', () => addToCart(prod.id));
+                card.addEventListener('click', () => {
+                    if (prod.isPreorder) {
+                        showToast(`【${prod.name}】目前為預購商品，請至「🎁 預購商品系統」登記預購！到貨後請先於庫存改為非預購商品。`, 'info');
+                        return;
+                    }
+                    addToCart(prod.id);
+                });
                 grid.appendChild(card);
             });
         }
@@ -2250,14 +2331,39 @@
         }
 
         // ==================== INVENTORY ====================
-        function openEditPriceModal(prod) {
+        let editModalIsPreorder = false;
+        function syncEditModalStatusUI() {
+            const btnReg = document.getElementById('edit-prod-status-regular-btn');
+            const btnPre = document.getElementById('edit-prod-status-preorder-btn');
+            const datesWrap = document.getElementById('edit-prod-preorder-dates-wrap');
+            const regWrap = document.getElementById('edit-prod-regular-fields-wrap');
+            if (!btnReg || !btnPre || !datesWrap || !regWrap) return;
+            if (editModalIsPreorder) {
+                btnPre.className = 'py-2 px-3 rounded-xl font-extrabold text-xs bg-purple-600 text-white transition';
+                btnReg.className = 'py-2 px-3 rounded-xl font-bold text-xs bg-white text-slate-600 border border-slate-300 transition';
+                datesWrap.classList.remove('hidden');
+                regWrap.classList.add('hidden');
+            } else {
+                btnReg.className = 'py-2 px-3 rounded-xl font-extrabold text-xs bg-blue-600 text-white transition';
+                btnPre.className = 'py-2 px-3 rounded-xl font-bold text-xs bg-white text-slate-600 border border-slate-300 transition';
+                datesWrap.classList.add('hidden');
+                regWrap.classList.remove('hidden');
+            }
+        }
+
+        function openEditPriceModal(prod, forceRegular = false) {
             if (!prod) return;
+            editModalIsPreorder = forceRegular ? false : Boolean(prod.isPreorder);
             document.getElementById('edit-price-prod-id').value = prod.id;
             document.getElementById('edit-price-prod-name').value = prod.name;
-            document.getElementById('edit-price-cost-input').value = prod.cost;
-            document.getElementById('edit-price-market-input').value = prod.marketPrice !== undefined ? prod.marketPrice : prod.price;
-            document.getElementById('edit-price-price-input').value = prod.price;
-            document.getElementById('edit-price-stock-input').value = prod.stock;
+            document.getElementById('edit-price-unit-input').value = prod.unit || '件';
+            document.getElementById('edit-price-arrival-input').value = prod.arrivalDate || '不確定';
+            document.getElementById('edit-price-release-input').value = prod.releaseDate || '';
+            document.getElementById('edit-price-cost-input').value = prod.cost || 0;
+            document.getElementById('edit-price-market-input').value = prod.marketPrice !== undefined ? prod.marketPrice : (prod.price || 0);
+            document.getElementById('edit-price-price-input').value = prod.price || 0;
+            document.getElementById('edit-price-stock-input').value = prod.stock || 0;
+            syncEditModalStatusUI();
             const m = document.getElementById('edit-price-modal');
             m.classList.remove('hidden');
             m.classList.add('flex');
@@ -2271,9 +2377,11 @@
 
             let totalUnits = 0, totalCostVal = 0, lowCount = 0;
             appState.products.forEach(p => {
-                totalUnits += p.stock;
-                totalCostVal += (p.stock * p.cost);
-                if (p.stock <= 10) lowCount++;
+                if (!p.isPreorder) {
+                    totalUnits += p.stock;
+                    totalCostVal += (p.stock * p.cost);
+                    if (p.stock <= 10) lowCount++;
+                }
             });
 
             document.getElementById('inv-stat-sku').textContent = appState.products.length;
@@ -2283,32 +2391,42 @@
 
             const filtered = appState.products.filter(p => {
                 const matchQ = !query || p.name.toLowerCase().includes(query) || p.code.toLowerCase().includes(query) || p.category.toLowerCase().includes(query);
-                const matchS = statusFilter === 'all' || (statusFilter === 'low' && p.stock <= 10) || (statusFilter === 'normal' && p.stock > 10);
+                const matchS = statusFilter === 'all'
+                    || (statusFilter === 'preorder' && Boolean(p.isPreorder))
+                    || (statusFilter === 'regular' && !p.isPreorder)
+                    || (statusFilter === 'low' && !p.isPreorder && p.stock <= 10)
+                    || (statusFilter === 'normal' && !p.isPreorder && p.stock > 10);
                 return matchQ && matchS;
             });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400 text-xs">目前尚無商品資料，請點擊右上角「＋ 新增商品品項」或使用上方 Excel 匯入。</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-400 text-xs">目前尚無商品資料，請點擊右上角「＋ 新增商品品項」或使用上方 Excel 匯入。</td></tr>`;
                 return;
             }
 
             filtered.forEach(p => {
                 const mkt = p.marketPrice !== undefined ? p.marketPrice : p.price;
                 const margin = p.price > 0 ? Math.round(((p.price - p.cost) / p.price) * 100) : 0;
+                const isPre = Boolean(p.isPreorder);
+                const statusBadge = isPre
+                    ? `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-700">🎁 預購商品</span>
+                       <div class="text-[10px] text-purple-700 mt-0.5 font-mono">發售:${p.releaseDate || '未填'}<br>到貨:${p.arrivalDate || '不確定'}</div>`
+                    : `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">📦 不是預購商品</span>`;
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50 transition';
                 tr.innerHTML = `
                     <td class="py-3 px-4 font-mono text-xs text-slate-600">#${p.code}</td>
-                    <td class="py-3 px-4 font-bold text-slate-900">${p.icon || '🃏'} ${p.name}</td>
-                    <td class="py-3 px-4"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs">${p.category}</span></td>
-                    <td class="py-3 px-4 text-right font-mono text-slate-600">NT$ ${p.cost}</td>
-                    <td class="py-3 px-4 text-right font-mono text-amber-700">NT$ ${mkt}</td>
-                    <td class="py-3 px-4 text-right font-mono font-bold text-blue-600">NT$ ${p.price}</td>
-                    <td class="py-3 px-4 text-right font-mono text-emerald-600 font-semibold">${margin}%</td>
-                    <td class="py-3 px-4 text-center"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${p.stock <= 10 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${p.stock} 件</span></td>
+                    <td class="py-3 px-4">${statusBadge}</td>
+                    <td class="py-3 px-4 font-bold text-slate-900">${isPre ? '🎁' : (p.icon || '🃏')} ${p.name}</td>
+                    <td class="py-3 px-4"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs">${p.category}</span> <span class="text-xs text-slate-500 font-semibold">(${p.unit || '件'})</span></td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-600">${isPre ? '-' : `NT$ ${p.cost}`}</td>
+                    <td class="py-3 px-4 text-right font-mono text-amber-700">${isPre ? '-' : `NT$ ${mkt}`}</td>
+                    <td class="py-3 px-4 text-right font-mono font-bold text-blue-600">${isPre ? '-' : `NT$ ${p.price}`}</td>
+                    <td class="py-3 px-4 text-right font-mono text-emerald-600 font-semibold">${isPre ? '-' : `${margin}%`}</td>
+                    <td class="py-3 px-4 text-center">${isPre ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700">預購中</span>' : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${p.stock <= 10 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${p.stock} ${p.unit || '件'}</span>`}</td>
                     <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-                        <button type="button" data-inv-act="in10" data-id="${p.id}" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold">＋進貨10</button>
-                        <button type="button" data-inv-act="price" data-id="${p.id}" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold">✏️ 修改三價/庫存</button>
+                        ${isPre ? `<button type="button" data-inv-act="arrive" data-id="${p.id}" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">✅ 到貨轉非預購</button>` : `<button type="button" data-inv-act="in10" data-id="${p.id}" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold">＋進貨10</button>`}
+                        <button type="button" data-inv-act="price" data-id="${p.id}" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold">✏️ 修改</button>
                         <button type="button" data-inv-act="del" data-id="${p.id}" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-semibold">刪除</button>
                     </td>
                 `;
@@ -2327,8 +2445,11 @@
                         renderInventory();
                         renderProductGrid();
                         showToast(`已入庫【${prod.name}】+10 件`);
+                    } else if (act === 'arrive') {
+                        openEditPriceModal(prod, true);
+                        showToast(`請確認【${prod.name}】進貨價、市場價、售價與庫存後儲存，即可轉為「不是預購商品」！`, 'info');
                     } else if (act === 'price') {
-                        openEditPriceModal(prod);
+                        openEditPriceModal(prod, false);
                     } else if (act === 'del') {
                         appState.products = appState.products.filter(x => x.id !== id);
                         currentCart = currentCart.filter(c => c.id !== id);
@@ -3937,56 +4058,168 @@
             });
 
             // Product & Price Modals
+            let newProdIsPreorder = false;
+            let newProdArrivalUnknown = false;
+
+            const syncNewProdModalModeUI = () => {
+                const btnReg = document.getElementById('new-prod-status-regular-btn');
+                const btnPre = document.getElementById('new-prod-status-preorder-btn');
+                const regFields = document.getElementById('new-prod-regular-fields');
+                const preFields = document.getElementById('new-prod-preorder-fields');
+                if (newProdIsPreorder) {
+                    btnPre.className = 'py-2 px-3 rounded-xl font-extrabold text-xs sm:text-sm bg-purple-600 text-white shadow-2xs transition';
+                    btnReg.className = 'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm bg-white text-slate-600 border border-slate-300 hover:bg-blue-50 transition';
+                    preFields.classList.remove('hidden');
+                    regFields.classList.add('hidden');
+                } else {
+                    btnReg.className = 'py-2 px-3 rounded-xl font-extrabold text-xs sm:text-sm bg-blue-600 text-white shadow-2xs transition';
+                    btnPre.className = 'py-2 px-3 rounded-xl font-bold text-xs sm:text-sm bg-white text-slate-600 border border-slate-300 hover:bg-purple-50 transition';
+                    regFields.classList.remove('hidden');
+                    preFields.classList.add('hidden');
+                }
+            };
+
+            const syncNewProdArrivalModeUI = () => {
+                const dateBtn = document.getElementById('new-prod-arr-date-btn');
+                const unkBtn = document.getElementById('new-prod-arr-unknown-btn');
+                const dateInp = document.getElementById('new-prod-arrival-date');
+                if (newProdArrivalUnknown) {
+                    unkBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-purple-600 text-white transition';
+                    dateBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-300 transition';
+                    dateInp.classList.add('hidden');
+                } else {
+                    dateBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-purple-600 text-white transition';
+                    unkBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-300 transition';
+                    dateInp.classList.remove('hidden');
+                }
+            };
+
+            const openAddProductModalWithMode = (isPreorderDefault = false) => {
+                syncCategorySelects();
+                newProdIsPreorder = Boolean(isPreorderDefault);
+                newProdArrivalUnknown = false;
+                document.getElementById('new-prod-unit').value = '包';
+                document.getElementById('new-prod-unit-custom').value = '';
+                document.getElementById('new-prod-unit-custom').classList.add('hidden');
+                document.getElementById('new-prod-arrival-date').value = '';
+                document.getElementById('new-prod-release-date').value = '';
+                syncNewProdModalModeUI();
+                syncNewProdArrivalModeUI();
+                document.getElementById('product-modal').classList.remove('hidden');
+                document.getElementById('product-modal').classList.add('flex');
+            };
+
             const closeProdModal = () => {
                 document.getElementById('product-modal').classList.add('hidden');
                 document.getElementById('product-modal').classList.remove('flex');
             };
-            document.getElementById('open-add-product-modal-btn').addEventListener('click', () => {
-                syncCategorySelects();
-                document.getElementById('product-modal').classList.remove('hidden');
-                document.getElementById('product-modal').classList.add('flex');
+            document.getElementById('open-add-product-modal-btn').addEventListener('click', () => openAddProductModalWithMode(false));
+            document.getElementById('new-prod-status-regular-btn').addEventListener('click', () => { newProdIsPreorder = false; syncNewProdModalModeUI(); });
+            document.getElementById('new-prod-status-preorder-btn').addEventListener('click', () => { newProdIsPreorder = true; syncNewProdModalModeUI(); });
+            document.getElementById('new-prod-arr-date-btn').addEventListener('click', () => { newProdArrivalUnknown = false; syncNewProdArrivalModeUI(); });
+            document.getElementById('new-prod-arr-unknown-btn').addEventListener('click', () => { newProdArrivalUnknown = true; syncNewProdArrivalModeUI(); });
+            document.getElementById('new-prod-unit').addEventListener('change', (e) => {
+                document.getElementById('new-prod-unit-custom').classList.toggle('hidden', e.target.value !== '__custom__');
             });
             document.getElementById('close-product-modal-btn').addEventListener('click', closeProdModal);
             document.getElementById('cancel-product-modal-btn').addEventListener('click', closeProdModal);
             document.getElementById('save-new-product-btn').addEventListener('click', () => {
                 const name = document.getElementById('new-prod-name').value.trim();
-                if (!name) { showToast('請輸入商品名稱', 'error'); return; }
-                const code = document.getElementById('new-prod-code').value.trim() || `ITEM${appState.products.length + 101}`;
+                if (!name) { showToast('請輸入商品名稱！', 'error'); return; }
                 const cat = document.getElementById('new-prod-cat').value || '未分類';
-                const cost = Math.max(0, parseFloat(document.getElementById('new-prod-cost').value) || 0);
-                const marketPrice = Math.max(0, parseFloat(document.getElementById('new-prod-market-price').value) || 0);
-                const price = Math.max(0, parseFloat(document.getElementById('new-prod-price').value) || 0);
-                const stock = Math.max(0, parseInt(document.getElementById('new-prod-stock').value, 10) || 0);
-                appState.products.push({ id: `P${Date.now()}`, code, name, category: cat, cost, marketPrice: marketPrice || price, price, stock, icon: '🃏' });
+                const unitSel = document.getElementById('new-prod-unit').value;
+                const unit = (unitSel === '__custom__' ? document.getElementById('new-prod-unit-custom').value.trim() : unitSel) || '件';
+                const code = document.getElementById('new-prod-code').value.trim() || String(10000000 + appState.products.length + 1);
+
+                if (newProdIsPreorder) {
+                    const arrDate = newProdArrivalUnknown ? '不確定' : document.getElementById('new-prod-arrival-date').value;
+                    if (!newProdArrivalUnknown && !arrDate) {
+                        showToast('請選擇「到貨日期」或切換為「不確定」！', 'error');
+                        return;
+                    }
+                    const relDate = document.getElementById('new-prod-release-date').value;
+                    if (!relDate) {
+                        showToast('請選擇「新商品出的日期」！', 'error');
+                        return;
+                    }
+                    appState.products.push({
+                        id: `P${Date.now()}`,
+                        code,
+                        name,
+                        category: cat,
+                        unit,
+                        isPreorder: true,
+                        arrivalDate: arrDate,
+                        releaseDate: relDate,
+                        cost: 0,
+                        marketPrice: 0,
+                        price: 0,
+                        stock: 0,
+                        icon: '🎁'
+                    });
+                    showToast(`🎁 已新增預購商品【${name} (${unit})】，現在可至預購商品系統選擇此商品！`);
+                } else {
+                    const cost = Math.max(0, parseFloat(document.getElementById('new-prod-cost').value) || 0);
+                    const marketPrice = Math.max(0, parseFloat(document.getElementById('new-prod-market-price').value) || 0);
+                    const price = Math.max(0, parseFloat(document.getElementById('new-prod-price').value) || 0);
+                    const stock = Math.max(0, parseInt(document.getElementById('new-prod-stock').value, 10) || 0);
+                    appState.products.push({
+                        id: `P${Date.now()}`,
+                        code,
+                        name,
+                        category: cat,
+                        unit,
+                        isPreorder: false,
+                        arrivalDate: '',
+                        releaseDate: '',
+                        cost,
+                        marketPrice: marketPrice || price,
+                        price,
+                        stock,
+                        icon: '🃏'
+                    });
+                    showToast(`📦 已新增商品【${name} (${unit})】`);
+                }
+
                 saveState();
                 document.getElementById('new-prod-name').value = '';
                 document.getElementById('new-prod-code').value = '';
                 closeProdModal();
                 renderProductGrid();
                 renderInventory();
-                showToast(`已新增商品【${name}】`);
             });
 
             const closeEditPrice = () => {
                 document.getElementById('edit-price-modal').classList.add('hidden');
                 document.getElementById('edit-price-modal').classList.remove('flex');
             };
+            document.getElementById('edit-prod-status-regular-btn').addEventListener('click', () => { editModalIsPreorder = false; syncEditModalStatusUI(); });
+            document.getElementById('edit-prod-status-preorder-btn').addEventListener('click', () => { editModalIsPreorder = true; syncEditModalStatusUI(); });
             document.getElementById('close-edit-price-modal-btn').addEventListener('click', closeEditPrice);
             document.getElementById('cancel-edit-price-btn').addEventListener('click', closeEditPrice);
             document.getElementById('save-edit-price-btn').addEventListener('click', () => {
                 const prod = appState.products.find(x => x.id === document.getElementById('edit-price-prod-id').value);
                 if (!prod) return;
                 prod.name = document.getElementById('edit-price-prod-name').value.trim() || prod.name;
-                prod.cost = Math.max(0, parseFloat(document.getElementById('edit-price-cost-input').value) || 0);
-                prod.marketPrice = Math.max(0, parseFloat(document.getElementById('edit-price-market-input').value) || 0);
-                prod.price = Math.max(0, parseFloat(document.getElementById('edit-price-price-input').value) || 0);
-                prod.stock = Math.max(0, parseInt(document.getElementById('edit-price-stock-input').value, 10) || 0);
+                prod.unit = document.getElementById('edit-price-unit-input').value.trim() || prod.unit || '件';
+                prod.isPreorder = Boolean(editModalIsPreorder);
+                if (prod.isPreorder) {
+                    prod.arrivalDate = document.getElementById('edit-price-arrival-input').value.trim() || '不確定';
+                    prod.releaseDate = document.getElementById('edit-price-release-input').value || '';
+                    prod.icon = '🎁';
+                } else {
+                    prod.cost = Math.max(0, parseFloat(document.getElementById('edit-price-cost-input').value) || 0);
+                    prod.marketPrice = Math.max(0, parseFloat(document.getElementById('edit-price-market-input').value) || 0);
+                    prod.price = Math.max(0, parseFloat(document.getElementById('edit-price-price-input').value) || 0);
+                    prod.stock = Math.max(0, parseInt(document.getElementById('edit-price-stock-input').value, 10) || 0);
+                    prod.icon = '🃏';
+                }
                 saveState();
                 closeEditPrice();
                 renderInventory();
                 renderProductGrid();
                 renderCart();
-                showToast(`已更新【${prod.name}】進貨價/市場價/售價與庫存`);
+                showToast(`已更新【${prod.name}】狀態與商品資訊！`);
             });
 
             // Inventory Filters & Excel Batch
@@ -4069,31 +4302,96 @@
                 e.target.value = '';
             });
 
-            // Preorder Listeners
+            // Preorder Listeners (從已新增之預購商品中選擇)
+            const updatePreorderLiveTotals = () => {
+                const qty = Math.max(1, parseInt(document.getElementById('pre-item-qty').value, 10) || 1);
+                const price = Math.max(0, parseFloat(document.getElementById('pre-item-price').value) || 0);
+                const dep = Math.max(0, parseFloat(document.getElementById('pre-deposit-paid').value) || 0);
+                const tot = qty * price;
+                const bal = Math.max(0, tot - dep);
+                document.getElementById('pre-live-total').textContent = `NT$ ${tot.toLocaleString()}`;
+                document.getElementById('pre-live-balance').textContent = `NT$ ${bal.toLocaleString()}`;
+            };
+
+            const renderPreorderProductSelector = () => {
+                const sel = document.getElementById('pre-prod-select');
+                const infoBox = document.getElementById('pre-selected-prod-info');
+                const emptyAlert = document.getElementById('pre-no-prod-alert');
+                if (!sel) return;
+                const preProds = (appState.products || []).filter(p => Boolean(p.isPreorder));
+                sel.innerHTML = '';
+                if (preProds.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = '-- 尚未新增任何預購商品，請先新增預購商品 --';
+                    sel.appendChild(opt);
+                    infoBox.classList.add('hidden');
+                    emptyAlert.classList.remove('hidden');
+                    return;
+                }
+                emptyAlert.classList.add('hidden');
+                preProds.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.id;
+                    opt.textContent = `${p.name}（${p.category} · 單位:${p.unit || '件'} · 到貨:${p.arrivalDate || '不確定'}）`;
+                    sel.appendChild(opt);
+                });
+                const showSelectedInfo = () => {
+                    const chosen = preProds.find(x => x.id === sel.value);
+                    if (!chosen) { infoBox.classList.add('hidden'); return; }
+                    infoBox.classList.remove('hidden');
+                    infoBox.innerHTML = `
+                        <span>分類：<strong>${chosen.category}</strong></span>
+                        <span>單位：<strong>${chosen.unit || '件'}</strong></span>
+                        <span>新商品出的日期：<strong>${chosen.releaseDate || '未填'}</strong></span>
+                        <span>到貨日期：<strong>${chosen.arrivalDate || '不確定'}</strong></span>
+                    `;
+                };
+                sel.onchange = showSelectedInfo;
+                showSelectedInfo();
+            };
+
             const closePreModal = () => {
                 document.getElementById('preorder-modal').classList.add('hidden');
                 document.getElementById('preorder-modal').classList.remove('flex');
             };
             document.getElementById('open-preorder-modal-btn').addEventListener('click', () => {
-                syncCategorySelects();
+                renderPreorderProductSelector();
+                updatePreorderLiveTotals();
                 document.getElementById('preorder-modal').classList.remove('hidden');
                 document.getElementById('preorder-modal').classList.add('flex');
+            });
+            document.getElementById('pre-quick-add-prod-btn').addEventListener('click', () => {
+                closePreModal();
+                openAddProductModalWithMode(true);
+            });
+            ['pre-item-qty', 'pre-item-price', 'pre-deposit-paid'].forEach(id => {
+                document.getElementById(id).addEventListener('input', updatePreorderLiveTotals);
             });
             document.getElementById('close-preorder-modal-btn').addEventListener('click', closePreModal);
             document.getElementById('cancel-preorder-btn').addEventListener('click', closePreModal);
             document.getElementById('save-preorder-btn').addEventListener('click', () => {
                 const customerName = document.getElementById('pre-cust-name').value.trim();
                 const phone = document.getElementById('pre-cust-phone').value.trim();
-                const itemName = document.getElementById('pre-item-name').value.trim();
-                if (!customerName || !phone || !itemName) { showToast('請填寫客人姓名、電話與預購商品名稱！', 'error'); return; }
-                const category = document.getElementById('pre-item-cat').value || '未分類';
+                const selectedProdId = document.getElementById('pre-prod-select').value;
+                const selectedProd = (appState.products || []).find(p => p.id === selectedProdId && p.isPreorder);
+                if (!selectedProd) {
+                    showToast('請先從下拉選單選擇已新增的預購商品（若無請點「前往新增預購商品」）！', 'error');
+                    return;
+                }
+                if (!customerName || !phone) {
+                    showToast('請填寫預購客人姓名與聯絡電話！', 'error');
+                    return;
+                }
+                const itemName = `${selectedProd.name} (${selectedProd.unit || '件'})`;
+                const category = selectedProd.category || '未分類';
                 const qty = Math.max(1, parseInt(document.getElementById('pre-item-qty').value, 10) || 1);
-                const unitCost = Math.max(0, parseFloat(document.getElementById('pre-item-cost').value) || 0);
-                const marketPrice = Math.max(0, parseFloat(document.getElementById('pre-item-market-price').value) || 0);
                 const unitPrice = Math.max(0, parseFloat(document.getElementById('pre-item-price').value) || 0);
+                const unitCost = Number(selectedProd.cost) || 0;
+                const marketPrice = Number(selectedProd.marketPrice) || unitPrice;
                 const depositPaid = Math.max(0, parseFloat(document.getElementById('pre-deposit-paid').value) || 0);
                 const payMethod = document.getElementById('pre-pay-method').value || '現金';
-                const arrivalDate = document.getElementById('pre-arrival-date').value || '待定';
+                const arrivalDate = selectedProd.arrivalDate || '不確定';
                 const note = document.getElementById('pre-note').value.trim();
                 const totalPrice = unitPrice * qty;
                 const balanceDue = Math.max(0, totalPrice - depositPaid);
@@ -4101,12 +4399,16 @@
                 const createdAt = new Date().toLocaleString('zh-TW', { hour12: false });
 
                 appState.preorders.unshift({
-                    preorderNo, createdAt, customerName, phone, itemName, category, qty,
-                    unitCost, marketPrice: marketPrice || unitPrice, unitPrice, totalPrice,
+                    preorderNo, createdAt, customerName, phone, productId: selectedProd.id, itemName, category,
+                    unit: selectedProd.unit || '件', releaseDate: selectedProd.releaseDate || '', qty,
+                    unitCost, marketPrice, unitPrice, totalPrice,
                     depositPaid, payMethod, balanceDue, arrivalDate, status: '待取貨',
                     handler: currentSessionUser ? currentSessionUser.account : 'tw202501tw@gmail.com', note
                 });
                 saveState();
+                document.getElementById('pre-cust-name').value = '';
+                document.getElementById('pre-cust-phone').value = '';
+                document.getElementById('pre-note').value = '';
                 closePreModal();
                 renderPreorders();
                 openReceiptModal({
@@ -4465,7 +4767,7 @@
                 reader.readAsText(file);
             });
             document.getElementById('copy-gas-code-btn').addEventListener('click', () => {
-                const gasSnippet = "/**\n * ============================================================================\n * 【檔案二：Google Apps Script 雙向防丟失雲端同步程式碼 (程式碼.gs / Code.gs)】\n * ⚠️ 注意：這個檔案「不是網頁」，請勿放到 SnapDeploy 或 GitHub 網站！\n * ✅ 正確放置位置：Google 試算表「PIPI結帳系統_雲端總資料庫」-> 頂部選單「擴充功能」->「Apps Script」\n *\n * ✨ 核心保護機制（資料永遠不遺失）：\n * 1. 【Google 試算表 9 大分頁可直接修改任何資料】：\n *    無論您在試算表直接新增／修改／刪除「員工帳號密碼、商品條碼與庫存、銷售明細、打卡紀錄、\n *    預購單、同行調貨、會員與同行名冊、系統設定與分類、一般管理員密碼」，系統都會雙向讀取並保留！\n * 2. 【按「▶ 執行」絕不清空試算表修改】：\n *    在試算表改完資料後進入 Apps Script 按「▶ 執行」(initAndTestCloudSync)，程式會以試算表最新修改為準，\n *    自動合併寫回雲端 JSON 資料庫，資料 100% 不會不見！\n * 3. 【GitHub / 網站更新程式碼後同步絕不洗掉資料】：\n *    即使在 GitHub 更新網頁程式碼或換新電腦開啟，後端設有防空值覆蓋鎖 (Anti-Wipe Guard)，\n *    未載入雲端資料前絕不允許空白狀態覆蓋試算表或雲端既有紀錄！\n *\n * ⚠️ 貼上程式碼並按儲存後，請務必執行一次更新部署：\n *    右上角「部署」->「管理部署作業」-> 點右上角鉛筆圖示「編輯」-> 版本選「建立新版本」->「部署」\n * ============================================================================\n */\n\nvar FOLDER_ID = '1-ZXsXnlhzm7YTg5gQG5bh4vMNmr6HO8C';\nvar SHEET_ID = '1Ma9LwRPU1uj3Bf_Qehz4PBcpr7CFbpa1aSXa8vhrWx0';\nvar JSON_FILE_ID = '13Y7BriAsKt3sOckPW0m5MCIGA1cptBEX';\nvar SCHEMA_VERSION = 12;\n\n/**\n * 試算表開啟時自動建立頂部快捷選單，讓您在 Google 試算表改完資料後也可一鍵同步\n */\nfunction onOpen() {\n  try {\n    SpreadsheetApp.getUi()\n      .createMenu('⚡ PIPI雲端同步')\n      .addItem('🔄 將試算表最新修改同步至網站雲端', 'initAndTestCloudSync')\n      .addToUi();\n  } catch (e) {}\n}\n\n/**\n * 1. 預設首選執行函式：在試算表修改任何資料後，於 Apps Script 點擊「▶ 執行」即執行此函式！\n *    以試算表 9 大分頁最新內容為主，安全合併雲端尚未寫入的紀錄並回存，資料絕不遺失！\n */\nfunction initAndTestCloudSync() {\n  var lock = LockService.getScriptLock();\n  lock.tryLock(15000);\n  try {\n    var ss = SpreadsheetApp.openById(SHEET_ID);\n    var prevJson = readCloudJsonState();\n    var sheetState = readFullStateFromSheets(ss, prevJson);\n    var merged = mergeForManualExec(sheetState, prevJson);\n    var res = writeAllTabsAndJson(ss, merged);\n    console.log('✅ 雙向同步完成！試算表 9 大分頁的修改已完整保留並同步至雲端資料庫 (' + res.syncedAt + ')。若剛更新程式碼，請記得點右上角「部署 -> 管理部署作業 -> 鉛筆編輯 -> 建立新版本 -> 部署」！');\n    return res;\n  } finally {\n    lock.releaseLock();\n  }\n}\n\n/* ========================= 基礎工具函式 ========================= */\n\nfunction isCompliantPassword8Plus(pwd) {\n  var s = String(pwd || '');\n  return s.length >= 8 && /[A-Z]/.test(s) && /[a-z]/.test(s) && /\\d/.test(s) && !/\\s/.test(s) && s !== '0000';\n}\n\nfunction cleanNum(val, fallback) {\n  if (val === '' || val === null || val === undefined) return fallback !== undefined ? fallback : 0;\n  if (typeof val === 'number') return isNaN(val) ? (fallback || 0) : val;\n  var cleaned = String(val).replace(/[$,NT\\s，]/gi, '');\n  var n = Number(cleaned);\n  return isNaN(n) ? (fallback !== undefined ? fallback : 0) : n;\n}\n\nfunction normalizeDateTimeStr(str, fallbackNow) {\n  var s = String(str || '').trim();\n  if (!s) return fallbackNow || new Date().toLocaleString('zh-TW', { hour12: false });\n  var m = s.match(/^(\\d{4})[\\/\\-](\\d{1,2})[\\/\\-](\\d{1,2})(.*)$/);\n  if (m) {\n    var yyyy = m[1];\n    var mm = ('0' + m[2]).slice(-2);\n    var dd = ('0' + m[3]).slice(-2);\n    var rest = m[4] || '';\n    return yyyy + '/' + mm + '/' + dd + rest;\n  }\n  return s;\n}\n\nfunction normalizeDateOnlyYMD(str) {\n  var s = String(str || '').trim();\n  var m = s.match(/(\\d{4})[\\/\\-](\\d{1,2})[\\/\\-](\\d{1,2})/);\n  if (m) {\n    return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);\n  }\n  return s;\n}\n\nfunction stableDigest(val) {\n  try {\n    return JSON.stringify(val === undefined ? null : val);\n  } catch (e) {\n    return '';\n  }\n}\n\nfunction computeStateDigests(st) {\n  var s = st || {};\n  return {\n    staff: stableDigest((s.staff || []).map(function(x) { return [x.email, x.name, x.role, x.pin, Boolean(x.mustChangePwd), x.status]; })),\n    products: stableDigest((s.products || []).map(function(x) { return [String(x.code), x.name, x.category, Number(x.cost)||0, Number(x.marketPrice !== undefined ? x.marketPrice : x.price)||0, Number(x.price)||0, Number(x.stock)||0]; })),\n    orders: stableDigest((s.orders || []).map(function(x) { return [x.orderNo, x.time, x.memberName, x.payMethod, Number(x.subtotal)||0, Number(x.discount)||0, Number(x.invoiceTax)||0, Number(x.total)||0, Number(x.totalCost)||0, Number(x.profit)||0, x.status]; })),\n    attendance: stableDigest((s.attendance || []).map(function(x) { return [x.id, x.date, x.clockIn, x.clockOut, x.account, x.shift, Number(x.hours)||0, x.note]; })),\n    preorders: stableDigest((s.preorders || []).map(function(x) { return [x.preorderNo, x.customerName, x.phone, x.itemName, x.category, Number(x.qty)||1, Number(x.unitCost)||0, Number(x.marketPrice)||0, Number(x.unitPrice)||0, Number(x.depositPaid)||0, Number(x.balanceDue)||0, x.arrivalDate, x.status, x.note]; })),\n    transfers: stableDigest((s.transfers || []).map(function(x) { return [x.transferNo, x.direction, x.peerName, String(x.prodCode), x.prodName, Number(x.qty)||1, Number(x.unitPrice)||0, Number(x.retailPrice)||0, Number(x.total)||0, Boolean(x.settled), x.note]; })),\n    members: stableDigest((s.members || []).map(function(x) { return [x.id, x.name, x.tier, x.phone, Number(x.spent)||0, Number(x.points)||0]; })),\n    peers: stableDigest((s.peers || []).map(function(x) { return [x.id, x.name, x.phone, x.contact, x.note]; })),\n    config: stableDigest([\n      s.config && s.config.systemName,\n      s.config && s.config.storeName,\n      s.config && s.config.taxId,\n      s.config && s.config.announcement,\n      s.config && s.config.receiptFooter\n    ]),\n    categories: stableDigest([s.categories || [], s.categoryTaxExempt || {}]),\n    managers: stableDigest((s.managers || []).map(function(x) { return [x.account, x.name, x.title, String(x.pin || '0000'), Boolean(x.mustChangePwd)]; }))\n  };\n}\n\nfunction readCloudJsonState() {\n  try {\n    var raw = DriveApp.getFileById(JSON_FILE_ID).getBlob().getDataAsString('UTF-8');\n    return JSON.parse(raw) || {};\n  } catch (err) {\n    return {};\n  }\n}\n\nfunction writeCloudJsonState(stateObj) {\n  var text = JSON.stringify(stateObj || {}, null, 2);\n  try {\n    DriveApp.getFileById(JSON_FILE_ID).setContent(text);\n  } catch (jsonErr) {\n    var folder = DriveApp.getFolderById(FOLDER_ID);\n    var files = folder.getFilesByName('PIPI_POS_Cloud_Database.json');\n    if (files.hasNext()) {\n      files.next().setContent(text);\n    } else {\n      folder.createFile('PIPI_POS_Cloud_Database.json', text, MimeType.PLAIN_TEXT);\n    }\n  }\n}\n\n/* ========================= 從 Google Sheet 9 大分頁完整讀取所有資料 ========================= */\n\nfunction getSheetDataPair(ss, tabName) {\n  var sh = ss.getSheetByName(tabName);\n  if (!sh) return { exists: false, headers: [], rawRows: [], dispRows: [] };\n  var lastRow = sh.getLastRow();\n  var lastCol = sh.getLastColumn();\n  if (lastRow < 1 || lastCol < 1) return { exists: true, headers: [], rawRows: [], dispRows: [] };\n  var range = sh.getRange(1, 1, lastRow, lastCol);\n  var raw = range.getValues();\n  var disp = range.getDisplayValues();\n  return {\n    exists: true,\n    headers: disp[0].map(function(h) { return String(h || '').trim(); }),\n    rawRows: raw.slice(1),\n    dispRows: disp.slice(1)\n  };\n}\n\nfunction parseOrderItemsSummary(summaryStr, fallbackTotal, fallbackCost) {\n  var s = String(summaryStr || '').trim();\n  if (!s) return [];\n  var parts = s.split(/\\s*;\\s*|\\s*、\\s*/).filter(Boolean);\n  var items = [];\n  parts.forEach(function(part, idx) {\n    var m = part.match(/^(.+?)\\(\\$([0-9.,]+)\\)x([0-9.]+)$/);\n    if (m) {\n      var nm = m[1].trim();\n      var pr = cleanNum(m[2], 0);\n      var qt = Math.max(1, cleanNum(m[3], 1));\n      items.push({\n        id: 'SH_ITEM_' + idx,\n        code: '',\n        name: nm,\n        price: pr,\n        cost: 0,\n        qty: qt,\n        lineTotal: pr * qt\n      });\n    } else {\n      items.push({\n        id: 'SH_ITEM_' + idx,\n        code: '',\n        name: part,\n        price: parts.length === 1 ? cleanNum(fallbackTotal, 0) : 0,\n        cost: parts.length === 1 ? cleanNum(fallbackCost, 0) : 0,\n        qty: 1,\n        lineTotal: parts.length === 1 ? cleanNum(fallbackTotal, 0) : 0\n      });\n    }\n  });\n  return items;\n}\n\nfunction readFullStateFromSheets(ss, baseJson) {\n  var prev = baseJson || {};\n  var prevCfg = prev.config || {};\n  var nowStr = new Date().toLocaleString('zh-TW', { hour12: false });\n\n  // 1. 讀取 1_員工帳號密碼\n  var t1 = getSheetDataPair(ss, '1_員工帳號密碼');\n  var prevStaffMap = {};\n  (prev.staff || []).forEach(function(s) { if (s && s.email) prevStaffMap[s.email] = s; });\n  var staffList = [];\n  t1.dispRows.forEach(function(dRow) {\n    var email = String(dRow[1] || '').trim();\n    var name = String(dRow[2] || '').trim();\n    if (!email && !name) return;\n    if (!email) email = name;\n    if (email === '25508846') {\n      staffList.push({\n        email: '25508846',\n        name: \"PIPI TOY’S\",\n        role: '一般銷售員',\n        status: '永久啟用 (不可刪除・密碼不可修改)',\n        pin: '25508846',\n        mustChangePwd: false,\n        isFixedAccount: true,\n        createdAt: dRow[7] || nowStr\n      });\n      return;\n    }\n    var rawPin = String(dRow[4] || '').trim();\n    if (!rawPin || rawPin === '0') rawPin = '0000';\n    var mustFlag = String(dRow[5] || '').trim().toUpperCase();\n    var oldStf = prevStaffMap[email];\n    var mustChange = (!isCompliantPassword8Plus(rawPin))\n      ? true\n      : (mustFlag === 'TRUE' && oldStf && String(oldStf.pin) === rawPin ? true : false);\n    staffList.push({\n      email: email,\n      name: name || email,\n      role: String(dRow[3] || '').trim() || '一般銷售員',\n      status: String(dRow[6] || '').trim() || '啟用',\n      pin: rawPin,\n      mustChangePwd: mustChange,\n      isFixedAccount: false,\n      createdAt: String(dRow[7] || '').trim() || (oldStf && oldStf.createdAt) || nowStr,\n      pwdUpdatedAt: (oldStf && String(oldStf.pin) === rawPin) ? (oldStf.pwdUpdatedAt || Date.now()) : Date.now()\n    });\n  });\n  if (!staffList.some(function(s) { return s.email === '25508846'; })) {\n    staffList.unshift({\n      email: '25508846',\n      name: \"PIPI TOY’S\",\n      role: '一般銷售員',\n      status: '永久啟用 (不可刪除・密碼不可修改)',\n      pin: '25508846',\n      mustChangePwd: false,\n      isFixedAccount: true,\n      createdAt: nowStr\n    });\n  }\n\n  // 2. 讀取 2_貨物資料與庫存（相容 10 欄新表頭與 9 欄舊表頭）\n  var t2 = getSheetDataPair(ss, '2_貨物資料與庫存');\n  var hasMarketCol = t2.headers.some(function(h) { return h.indexOf('市場價') !== -1; });\n  var prevProdByCode = {};\n  (prev.products || []).forEach(function(p) { if (p && p.code !== undefined) prevProdByCode[String(p.code).trim()] = p; });\n  var products = [];\n  t2.dispRows.forEach(function(dRow, idx) {\n    var rRow = t2.rawRows[idx] || [];\n    var codeStr = String(dRow[0] || '').trim();\n    var nameStr = String(dRow[1] || '').trim();\n    if (!codeStr && !nameStr) return;\n    if (!codeStr) codeStr = 'ITEM' + String(idx + 1).padStart(4, '0');\n    var catStr = String(dRow[2] || '').trim() || '未分類';\n    var costVal = cleanNum(rRow[4] !== '' ? rRow[4] : dRow[4], 0);\n    var mktVal, priceVal, stockVal;\n    if (hasMarketCol) {\n      priceVal = cleanNum(rRow[6] !== '' ? rRow[6] : dRow[6], 0);\n      mktVal = cleanNum(rRow[5] !== '' ? rRow[5] : dRow[5], priceVal);\n      stockVal = cleanNum(rRow[7] !== '' ? rRow[7] : dRow[7], 0);\n    } else {\n      priceVal = cleanNum(rRow[5] !== '' ? rRow[5] : dRow[5], 0);\n      mktVal = priceVal;\n      stockVal = cleanNum(rRow[6] !== '' ? rRow[6] : dRow[6], 0);\n    }\n    var existingP = prevProdByCode[codeStr];\n    products.push({\n      id: existingP ? existingP.id : ('P_SH_' + codeStr + '_' + idx),\n      code: codeStr,\n      name: nameStr || ('商品 ' + codeStr),\n      category: catStr,\n      cost: costVal,\n      marketPrice: mktVal || priceVal,\n      price: priceVal,\n      stock: stockVal,\n      icon: (existingP && existingP.icon) ? existingP.icon : '📦'\n    });\n  });\n\n  // 3. 讀取 3_每日銷售明細\n  var t3 = getSheetDataPair(ss, '3_每日銷售明細');\n  var prevOrderMap = {};\n  (prev.orders || []).forEach(function(o) { if (o && o.orderNo) prevOrderMap[String(o.orderNo).trim()] = o; });\n  var orders = [];\n  t3.dispRows.forEach(function(dRow, idx) {\n    var rRow = t3.rawRows[idx] || [];\n    var orderNo = String(dRow[0] || '').trim();\n    var summary = String(dRow[6] || '').trim();\n    var rawTotalCell = dRow[11];\n    if (!orderNo && !summary && !String(rawTotalCell || '').trim()) return;\n    if (!orderNo) orderNo = 'POS-SH-' + String(idx + 1).padStart(3, '0');\n\n    var prevOrd = prevOrderMap[orderNo];\n    var timeStr = normalizeDateTimeStr(dRow[1], (prevOrd && prevOrd.time) || nowStr);\n    var cashier = String(dRow[2] || dRow[3] || '').trim() || 'tw202501tw@gmail.com';\n    var memberName = String(dRow[4] || '').trim() || '一般散客';\n    var payMethod = String(dRow[5] || '').trim() || '現金';\n    var subtotal = cleanNum(rRow[7] !== '' ? rRow[7] : dRow[7], 0);\n    var discount = cleanNum(rRow[8] !== '' ? rRow[8] : dRow[8], 0);\n    var taxSwitchStr = String(dRow[9] || '').trim().toUpperCase();\n    var total = cleanNum(rRow[11] !== '' ? rRow[11] : dRow[11], Math.max(0, subtotal - discount));\n    if (!subtotal && total) subtotal = total + discount;\n    var taxOn = (taxSwitchStr === 'ON' || taxSwitchStr === 'TRUE' || taxSwitchStr === '是');\n    var taxAmt = String(dRow[10] || '').trim() !== ''\n      ? cleanNum(rRow[10] !== '' ? rRow[10] : dRow[10], 0)\n      : (taxOn ? Math.round(total * 0.05) : 0);\n    if (taxAmt > 0) taxOn = true;\n    var totalCost = cleanNum(rRow[12] !== '' ? rRow[12] : dRow[12], 0);\n    var grossProfit = total - totalCost;\n    var profit = grossProfit - taxAmt;\n    var status = String(dRow[15] || '').trim() || '已完成';\n\n    var prevSummary = prevOrd ? (prevOrd.items || []).map(function(x) { return x.name + '($' + x.price + ')x' + x.qty; }).join('; ') : '';\n    var parsedItems = (prevOrd && Array.isArray(prevOrd.items) && prevOrd.items.length > 0 && prevSummary === summary)\n      ? prevOrd.items\n      : parseOrderItemsSummary(summary, total, totalCost);\n\n    orders.push({\n      orderNo: orderNo,\n      time: timeStr,\n      cashier: cashier,\n      memberId: (prevOrd && prevOrd.memberId) || 'M00',\n      memberName: memberName,\n      payMethod: payMethod,\n      subtotal: subtotal,\n      discount: discount,\n      paymentFee: (prevOrd && prevOrd.paymentFee) || 0,\n      invoiceTax: taxAmt,\n      invoiceTaxEnabled: taxOn,\n      total: total,\n      totalCost: totalCost,\n      grossProfit: grossProfit,\n      profit: profit,\n      status: status,\n      items: parsedItems\n    });\n  });\n\n  // 4. 讀取 4_員工打卡紀錄\n  var t4 = getSheetDataPair(ss, '4_員工打卡紀錄');\n  var isNewAttLayout = t4.headers.some(function(h) { return h.indexOf('累積工時') !== -1 || h.indexOf('班別') !== -1; });\n  var prevAttMap = {};\n  (prev.attendance || []).forEach(function(a) { if (a && a.id) prevAttMap[String(a.id).trim()] = a; });\n  var attendance = [];\n  t4.dispRows.forEach(function(dRow, idx) {\n    var rRow = t4.rawRows[idx] || [];\n    var attId = String(dRow[0] || '').trim();\n    var dateRaw = String(dRow[1] || '').trim();\n    var account = String(dRow[3] || '').trim();\n    if (!attId && !dateRaw && !account) return;\n    if (!attId) attId = 'ATT_SH_' + (idx + 1);\n    var oldAtt = prevAttMap[attId];\n    var dateStr = normalizeDateOnlyYMD(dateRaw) || formatDateFallback();\n    var timeRange = String(dRow[2] || '').trim();\n    var clockIn = '', clockOut = '';\n    if (timeRange.indexOf('~') !== -1) {\n      var sp = timeRange.split('~');\n      clockIn = String(sp[0] || '').trim();\n      var outPart = String(sp[1] || '').trim();\n      clockOut = (outPart === '上班值勤中' || outPart === '值勤中') ? '' : outPart;\n    } else {\n      clockIn = timeRange;\n    }\n    var shift = isNewAttLayout ? (String(dRow[4] || '').trim() || '正常班') : '正常班';\n    var hours = isNewAttLayout ? cleanNum(rRow[5] !== '' ? rRow[5] : dRow[5], 0) : 0;\n    var note = String(dRow[7] || '').trim();\n    attendance.push({\n      id: attId,\n      date: dateStr,\n      account: account || '25508846',\n      shift: shift,\n      clockIn: clockIn || '09:00:00',\n      clockInTs: (oldAtt && oldAtt.clockInTs) || 0,\n      clockOut: clockOut,\n      hours: hours,\n      note: note\n    });\n  });\n\n  // 5. 讀取 5_預購商品紀錄（相容 19 欄含市場價 與 18 欄舊表頭）\n  var t5 = getSheetDataPair(ss, '5_預購商品紀錄');\n  var preHasMkt = t5.headers.some(function(h) { return h.indexOf('市場價') !== -1; });\n  var preorders = [];\n  t5.dispRows.forEach(function(dRow, idx) {\n    var rRow = t5.rawRows[idx] || [];\n    var preNo = String(dRow[0] || '').trim();\n    var custName = String(dRow[2] || '').trim();\n    var itemName = String(dRow[4] || '').trim();\n    if (!preNo && !custName && !itemName) return;\n    if (!preNo) preNo = 'PRE-SH-' + String(idx + 1).padStart(3, '0');\n    var qty = Math.max(1, cleanNum(rRow[6] !== '' ? rRow[6] : dRow[6], 1));\n    var unitCost, mktPrice, unitPrice, totalPrice, depositPaid, payMethod, balanceDue, arrivalDate, status, completedAt, handler, note;\n    if (preHasMkt) {\n      unitCost = cleanNum(rRow[7] !== '' ? rRow[7] : dRow[7], 0);\n      unitPrice = cleanNum(rRow[9] !== '' ? rRow[9] : dRow[9], 0);\n      mktPrice = cleanNum(rRow[8] !== '' ? rRow[8] : dRow[8], unitPrice);\n      totalPrice = cleanNum(rRow[10] !== '' ? rRow[10] : dRow[10], unitPrice * qty);\n      depositPaid = cleanNum(rRow[11] !== '' ? rRow[11] : dRow[11], 0);\n      payMethod = String(dRow[12] || '').trim() || '現金';\n      balanceDue = String(dRow[13] || '').trim() !== '' ? cleanNum(rRow[13] !== '' ? rRow[13] : dRow[13], 0) : Math.max(0, totalPrice - depositPaid);\n      arrivalDate = normalizeDateOnlyYMD(dRow[14]) || String(dRow[14] || '待定').trim();\n      status = String(dRow[15] || '').trim() || '待取貨';\n      completedAt = String(dRow[16] || '').trim();\n      handler = String(dRow[17] || '').trim() || 'tw202501tw@gmail.com';\n      note = String(dRow[18] || '').trim();\n    } else {\n      unitPrice = cleanNum(rRow[7] !== '' ? rRow[7] : dRow[7], 0);\n      unitCost = cleanNum(rRow[8] !== '' ? rRow[8] : dRow[8], 0);\n      mktPrice = unitPrice;\n      totalPrice = cleanNum(rRow[9] !== '' ? rRow[9] : dRow[9], unitPrice * qty);\n      depositPaid = cleanNum(rRow[10] !== '' ? rRow[10] : dRow[10], 0);\n      payMethod = String(dRow[11] || '').trim() || '現金';\n      balanceDue = String(dRow[12] || '').trim() !== '' ? cleanNum(rRow[12] !== '' ? rRow[12] : dRow[12], 0) : Math.max(0, totalPrice - depositPaid);\n      arrivalDate = normalizeDateOnlyYMD(dRow[13]) || String(dRow[13] || '待定').trim();\n      status = String(dRow[14] || '').trim() || '待取貨';\n      completedAt = String(dRow[15] || '').trim();\n      handler = String(dRow[16] || '').trim() || 'tw202501tw@gmail.com';\n      note = String(dRow[17] || '').trim();\n    }\n    preorders.push({\n      preorderNo: preNo,\n      createdAt: normalizeDateTimeStr(dRow[1], nowStr),\n      customerName: custName || '預購客人',\n      phone: String(dRow[3] || '').trim(),\n      itemName: itemName || '預購商品',\n      category: String(dRow[5] || '').trim() || '未分類',\n      qty: qty,\n      unitCost: unitCost,\n      marketPrice: mktPrice || unitPrice,\n      unitPrice: unitPrice,\n      totalPrice: totalPrice,\n      depositPaid: depositPaid,\n      payMethod: payMethod,\n      balanceDue: balanceDue,\n      arrivalDate: arrivalDate,\n      status: status,\n      completedAt: completedAt,\n      handler: handler,\n      note: note\n    });\n  });\n\n  // 6. 讀取 6_同行調貨紀錄（相容 14 欄新表頭與 17 欄舊表頭）\n  var t6 = getSheetDataPair(ss, '6_同行調貨紀錄');\n  var trfHasRetail = t6.headers.some(function(h) { return h.indexOf('市場/零售價') !== -1; });\n  var transfers = [];\n  t6.dispRows.forEach(function(dRow, idx) {\n    var rRow = t6.rawRows[idx] || [];\n    var trfNo = String(dRow[0] || '').trim();\n    var peerName = String(dRow[3] || '').trim();\n    var prodName = String(dRow[5] || '').trim();\n    if (!trfNo && !peerName && !prodName) return;\n    if (!trfNo) trfNo = 'TRF-SH-' + String(idx + 1).padStart(3, '0');\n    var dirRaw = String(dRow[2] || '').trim();\n    var direction = (dirRaw.indexOf('調入') !== -1 || dirRaw === 'in') ? 'in' : 'out';\n    var qty = Math.max(1, cleanNum(rRow[6] !== '' ? rRow[6] : dRow[6], 1));\n    var unitCost = cleanNum(rRow[7] !== '' ? rRow[7] : dRow[7], 0);\n    var unitPrice = cleanNum(rRow[8] !== '' ? rRow[8] : dRow[8], 0);\n    var retailPrice, total, settledStr, noteStr;\n    if (trfHasRetail) {\n      retailPrice = cleanNum(rRow[9] !== '' ? rRow[9] : dRow[9], unitPrice);\n      total = cleanNum(rRow[10] !== '' ? rRow[10] : dRow[10], unitPrice * qty);\n      settledStr = String(dRow[11] || '').trim();\n      noteStr = String(dRow[13] || '').trim();\n    } else {\n      retailPrice = unitPrice;\n      total = cleanNum(rRow[11] !== '' ? rRow[11] : dRow[11], unitPrice * qty);\n      settledStr = String(dRow[14] || '').trim();\n      noteStr = String(dRow[16] || '').trim();\n    }\n    transfers.push({\n      transferNo: trfNo,\n      time: normalizeDateTimeStr(dRow[1], nowStr),\n      direction: direction,\n      peerName: peerName || '合作同行',\n      prodCode: String(dRow[4] || '').trim(),\n      prodName: prodName || '調貨商品',\n      qty: qty,\n      unitCost: unitCost,\n      unitPrice: unitPrice,\n      retailPrice: retailPrice,\n      total: total,\n      settled: settledStr === '已結清' || settledStr.toUpperCase() === 'TRUE',\n      note: noteStr\n    });\n  });\n\n  // 7. 讀取 7_會員與同行名冊\n  var t7 = getSheetDataPair(ss, '7_會員與同行名冊');\n  var members = [];\n  var peers = [];\n  t7.dispRows.forEach(function(dRow, idx) {\n    var rRow = t7.rawRows[idx] || [];\n    var idStr = String(dRow[0] || '').trim();\n    var nameStr = String(dRow[1] || '').trim();\n    if (!idStr && !nameStr) return;\n    var tierStr = String(dRow[2] || '').trim() || '一般會員';\n    var phoneStr = String(dRow[3] || '').trim();\n    var contactStr = String(dRow[4] || '').trim();\n    var spentVal = cleanNum(rRow[5] !== '' ? rRow[5] : dRow[5], 0);\n    var pointsVal = cleanNum(rRow[6] !== '' ? rRow[6] : dRow[6], 0);\n    var noteStr = String(dRow[7] || '').trim();\n\n    if (tierStr.indexOf('同行') !== -1 || idStr.indexOf('PEER') === 0) {\n      peers.push({\n        id: idStr || ('PEER_SH_' + (idx + 1)),\n        name: nameStr || '合作同行',\n        phone: phoneStr,\n        contact: contactStr,\n        note: noteStr\n      });\n    } else {\n      members.push({\n        id: idStr || ('M_SH_' + (idx + 1)),\n        name: nameStr || '門市會員',\n        tier: tierStr,\n        phone: phoneStr || '0900-000-000',\n        spent: spentVal,\n        points: pointsVal\n      });\n    }\n  });\n\n  // 8. 讀取 8_系統設定（含自訂分類與是否開啟發票稅規則）\n  var t8 = getSheetDataPair(ss, '8_系統設定');\n  var cfg = {\n    systemName: prevCfg.systemName || 'PIPI結帳系統',\n    adminEmail: 'tw202501tw@gmail.com',\n    storeName: prevCfg.storeName || 'PIPI 旗艦零售門市',\n    taxId: prevCfg.taxId || '統編 48676299 / 02-2550-8846',\n    announcement: prevCfg.announcement !== undefined ? prevCfg.announcement : 'PIPI結帳系統 — 全雲端、全模組、使用人數無上限、終身 0 元免月租費！',\n    receiptFooter: prevCfg.receiptFooter !== undefined ? prevCfg.receiptFooter : '感謝您的光臨！本收據由【PIPI結帳系統】免費雲端POS開立',\n    driveFolderId: FOLDER_ID,\n    cloudSheetId: SHEET_ID,\n    cloudJsonFileId: JSON_FILE_ID,\n    cloudWebhookUrl: prevCfg.cloudWebhookUrl || '',\n    autoCloudSync: prevCfg.autoCloudSync !== false,\n    lastCloudSync: prevCfg.lastCloudSync || nowStr\n  };\n  var categories = [];\n  var categoryTaxExempt = {};\n  var foundCatSettingRow = false;\n\n  t8.dispRows.forEach(function(dRow) {\n    var key = String(dRow[0] || '').trim();\n    var val = String(dRow[2] || '').trim();\n    if (!key) return;\n    if (key === 'systemName' && val) cfg.systemName = val;\n    else if (key === 'storeName' && val) cfg.storeName = val;\n    else if (key === 'taxId' && val) cfg.taxId = val;\n    else if (key === 'announcement') cfg.announcement = val;\n    else if (key === 'receiptFooter') cfg.receiptFooter = val;\n    else if (key === 'categories') {\n      foundCatSettingRow = true;\n      if (val && val !== '尚未新增分類') {\n        val.split(/\\s*,\\s*|\\s*，\\s*/).forEach(function(tok) {\n          var t = String(tok || '').trim();\n          if (!t) return;\n          var m = t.match(/^(.+?)\\(開啟發票稅\\s*[:：]\\s*(是|否|ON|OFF)\\)$/i);\n          var catName = m ? m[1].trim() : t;\n          if (!catName) return;\n          if (categories.indexOf(catName) === -1) categories.push(catName);\n          if (m) {\n            var flag = m[2].toUpperCase();\n            categoryTaxExempt[catName] = (flag === '否' || flag === 'OFF');\n          } else if (prev.categoryTaxExempt && prev.categoryTaxExempt[catName] !== undefined) {\n            categoryTaxExempt[catName] = Boolean(prev.categoryTaxExempt[catName]);\n          }\n        });\n      }\n    }\n  });\n  if (!foundCatSettingRow && Array.isArray(prev.categories)) {\n    categories = prev.categories.slice();\n    categoryTaxExempt = prev.categoryTaxExempt || {};\n  }\n  // 若試算表「2_貨物資料與庫存」有填入新分類名稱，自動補進分類清單\n  products.forEach(function(p) {\n    if (p.category && p.category !== '未分類' && categories.indexOf(p.category) === -1) {\n      categories.push(p.category);\n    }\n  });\n\n  // 9. 讀取 9_一般管理員帳號密碼\n  var t9 = getSheetDataPair(ss, '9_一般管理員帳號密碼');\n  var prevMgrMap = {};\n  (prev.managers || []).forEach(function(m) { if (m && m.account) prevMgrMap[m.account] = m; });\n  var managers = [];\n  t9.dispRows.forEach(function(dRow) {\n    var acc = String(dRow[1] || '').trim();\n    var nm = String(dRow[2] || '').trim();\n    if (!acc && !nm) return;\n    if (!acc) acc = nm;\n    var title = String(dRow[3] || '').trim() || '一般管理員';\n    var pin = String(dRow[4] || '').trim();\n    if (!pin || pin === '0') pin = '0000';\n    var mustFlag = String(dRow[5] || '').trim().toUpperCase();\n    var oldM = prevMgrMap[acc];\n    if (acc === 'Chu,Tsung-Shang' && !prev.bossInitChu610221Set && (pin === '0000' || pin === 'Chu61022')) {\n      pin = 'Chu610221';\n    }\n    var mustChange = (!isCompliantPassword8Plus(pin))\n      ? true\n      : (mustFlag === 'TRUE' && oldM && String(oldM.pin) === pin ? true : false);\n    managers.push({\n      account: acc,\n      name: nm || acc,\n      title: title,\n      pin: pin,\n      mustChangePwd: mustChange,\n      pwdUpdatedAt: (oldM && String(oldM.pin) === pin) ? (oldM.pwdUpdatedAt || Date.now()) : Date.now()\n    });\n  });\n\n  var defaultManagers = [\n    { account: 'Chu,Tsung-Shang', name: '朱宗上', title: '老闆 (一般管理員)', pin: 'Chu610221', mustChangePwd: false },\n    { account: 'Lin,Ya-Ting', name: '林雅婷', title: '老闆娘 (一般管理員)', pin: '0000', mustChangePwd: true }\n  ];\n  defaultManagers.forEach(function(dm) {\n    if (!managers.some(function(m) { return m.account === dm.account; })) {\n      var fallbackM = prevMgrMap[dm.account];\n      managers.push(fallbackM ? fallbackM : dm);\n    }\n  });\n\n  return {\n    config: cfg,\n    categories: categories,\n    categoryTaxExempt: categoryTaxExempt,\n    userCustomizedCategories: true,\n    purgedLegacyPokemonYugioh: true,\n    fixedPipiToys25508846Locked: true,\n    specialSales25508846Applied: true,\n    bossInitChu610221Set: true,\n    products: products,\n    members: members,\n    orders: orders,\n    preorders: preorders,\n    managers: managers,\n    staff: staffList,\n    memos: prev.memos || {},\n    peers: peers,\n    transfers: transfers,\n    attendance: attendance\n  };\n}\n\nfunction formatDateFallback() {\n  var d = new Date();\n  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);\n}\n\n/* ========================= 雙向合併引擎（絕不覆蓋遺失） ========================= */\n\nfunction mergeArrayByKey(primaryArr, secondaryArr, keyField) {\n  var out = Array.isArray(primaryArr) ? primaryArr.slice() : [];\n  var seen = {};\n  out.forEach(function(item) {\n    if (item && item[keyField] !== undefined) seen[String(item[keyField]).trim()] = true;\n  });\n  (secondaryArr || []).forEach(function(item) {\n    if (!item) return;\n    var k = item[keyField] !== undefined ? String(item[keyField]).trim() : '';\n    if (k && !seen[k]) {\n      seen[k] = true;\n      out.push(item);\n    }\n  });\n  return out;\n}\n\n/**\n * 當使用者在試算表改完資料並按 Apps Script「▶ 執行」(initAndTestCloudSync) 時：\n * - 若該分頁在試算表有修改（與上次寫入快照不同）或有資料 -> 100% 採用試算表最新修改！\n * - 若是第一次初始化快照（尚未有 _sheetDigests），則將試算表與雲端 JSON 兩邊資料無損聯集合併！\n */\nfunction mergeForManualExec(sheetState, prevJson) {\n  var prev = prevJson || {};\n  var prevDigests = prev._sheetDigests || null;\n  var curSheetDigests = computeStateDigests(sheetState);\n\n  if (!prevDigests) {\n    // 首次啟用雙向快照：無損合併試算表與雲端 JSON 兩端所有既有紀錄\n    var mergedCats = (sheetState.categories || []).slice();\n    (prev.categories || []).forEach(function(c) {\n      if (c && c !== '寶可夢' && c !== '遊戲王' && mergedCats.indexOf(c) === -1) mergedCats.push(c);\n    });\n    var mergedTaxMap = Object.assign({}, prev.categoryTaxExempt || {}, sheetState.categoryTaxExempt || {});\n    return Object.assign({}, sheetState, {\n      categories: mergedCats,\n      categoryTaxExempt: mergedTaxMap,\n      staff: mergeArrayByKey(sheetState.staff, prev.staff, 'email'),\n      products: mergeArrayByKey(sheetState.products, prev.products, 'code'),\n      orders: mergeArrayByKey(sheetState.orders, prev.orders, 'orderNo'),\n      attendance: mergeArrayByKey(sheetState.attendance, prev.attendance, 'id'),\n      preorders: mergeArrayByKey(sheetState.preorders, prev.preorders, 'preorderNo'),\n      transfers: mergeArrayByKey(sheetState.transfers, prev.transfers, 'transferNo'),\n      members: mergeArrayByKey(sheetState.members, prev.members, 'id'),\n      peers: mergeArrayByKey(sheetState.peers, prev.peers, 'id'),\n      managers: mergeArrayByKey(sheetState.managers, prev.managers, 'account'),\n      memos: prev.memos || {}\n    });\n  }\n\n  // 已有 _sheetDigests：只要試算表某分頁被手動修改過（含新增、修改、刪除），一律以試算表為準！\n  var pickCol = function(colName) {\n    var shChanged = curSheetDigests[colName] !== prevDigests[colName];\n    if (shChanged) return sheetState[colName];\n    return (Array.isArray(prev[colName]) && prev[colName].length > 0 && (!sheetState[colName] || sheetState[colName].length === 0))\n      ? prev[colName]\n      : sheetState[colName];\n  };\n\n  var catChanged = curSheetDigests.categories !== prevDigests.categories;\n  var cfgChanged = curSheetDigests.config !== prevDigests.config;\n\n  return Object.assign({}, sheetState, {\n    config: cfgChanged ? sheetState.config : Object.assign({}, sheetState.config, prev.config || {}, { cloudSheetId: SHEET_ID, driveFolderId: FOLDER_ID, cloudJsonFileId: JSON_FILE_ID }),\n    categories: catChanged ? sheetState.categories : (sheetState.categories.length ? sheetState.categories : (prev.categories || [])),\n    categoryTaxExempt: catChanged ? sheetState.categoryTaxExempt : Object.assign({}, prev.categoryTaxExempt || {}, sheetState.categoryTaxExempt || {}),\n    staff: pickCol('staff'),\n    products: pickCol('products'),\n    orders: pickCol('orders'),\n    attendance: pickCol('attendance'),\n    preorders: pickCol('preorders'),\n    transfers: pickCol('transfers'),\n    members: pickCol('members'),\n    peers: pickCol('peers'),\n    managers: pickCol('managers'),\n    memos: prev.memos || {}\n  });\n}\n\n/**\n * 當網站 (含 GitHub 更新程式碼後) 發送 POST 同步時的三方安全合併：\n * 1. 保護試算表手動修改：若試算表某分頁被使用者手動改過，而網站這次並未修改該分頁，保留試算表修改！\n * 2. 防空值覆蓋鎖 (Anti-Wipe Guard)：若網站剛在 GitHub 更新或未完成雲端載入 (!clientHydrated)，絕不允許用空陣列洗掉既有資料！\n */\nfunction mergeForWebPost(incomingState, payloadMeta, ss, prevJson) {\n  var inc = incomingState || {};\n  var prev = prevJson || {};\n  var sheetState = readFullStateFromSheets(ss, prev);\n  var prevSheetDigests = prev._sheetDigests || null;\n  var curSheetDigests = computeStateDigests(sheetState);\n\n  var clientHydrated = Boolean(payloadMeta && payloadMeta.clientHydrated);\n  var allowEmptyOverwrite = Boolean(payloadMeta && payloadMeta.allowEmptyOverwrite);\n  var mutatedList = (payloadMeta && Array.isArray(payloadMeta.mutatedCollections)) ? payloadMeta.mutatedCollections : null;\n\n  var isMutatedOnWeb = function(col) {\n    if (allowEmptyOverwrite) return true;\n    if (mutatedList) return mutatedList.indexOf(col) !== -1;\n    return stableDigest(inc[col]) !== stableDigest(prev[col]);\n  };\n\n  var isEditedOnSheet = function(col) {\n    if (!prevSheetDigests) return Array.isArray(sheetState[col]) ? sheetState[col].length > 0 : false;\n    return curSheetDigests[col] !== prevSheetDigests[col];\n  };\n\n  var resolveArrayCol = function(col, keyField) {\n    var webArr = Array.isArray(inc[col]) ? inc[col] : [];\n    var shArr = Array.isArray(sheetState[col]) ? sheetState[col] : [];\n    var prevArr = Array.isArray(prev[col]) ? prev[col] : [];\n    var baseExisting = isEditedOnSheet(col) ? shArr : (shArr.length >= prevArr.length ? shArr : prevArr);\n\n    // 若客戶端主動按了雙重確認「清空重置全站資料」\n    if (allowEmptyOverwrite) return webArr;\n\n    // 防空值洗白鎖：若網頁未完成雲端載入 (!clientHydrated)，禁止把非空資料洗成空白，改為無損聯集\n    if (!clientHydrated) {\n      if (webArr.length === 0 && baseExisting.length > 0) return baseExisting;\n      return mergeArrayByKey(webArr, baseExisting, keyField);\n    }\n\n    var webMut = isMutatedOnWeb(col);\n    var shMut = isEditedOnSheet(col);\n\n    if (shMut && !webMut) {\n      return shArr;\n    }\n    if (webMut && !shMut) {\n      // 額外保護：若此模組並非使用者主動修改 (mutatedList 無此項)，且 webArr 為空但既有資料非空，保留既有資料\n      if (mutatedList && mutatedList.indexOf(col) === -1 && webArr.length === 0 && baseExisting.length > 0) {\n        return baseExisting;\n      }\n      return webArr;\n    }\n    if (webMut && shMut) {\n      return mergeArrayByKey(webArr, shArr, keyField);\n    }\n    return webArr.length > 0 ? webArr : baseExisting;\n  };\n\n  // 處理分類與免稅規則\n  var finalCategories = inc.categories || [];\n  var finalTaxExempt = inc.categoryTaxExempt || {};\n  if (!allowEmptyOverwrite) {\n    if (isEditedOnSheet('categories') && !isMutatedOnWeb('categories')) {\n      finalCategories = sheetState.categories;\n      finalTaxExempt = sheetState.categoryTaxExempt;\n    } else if (!clientHydrated && finalCategories.length === 0 && sheetState.categories.length > 0) {\n      finalCategories = sheetState.categories;\n      finalTaxExempt = sheetState.categoryTaxExempt;\n    }\n  }\n\n  // 處理系統設定\n  var finalConfig = Object.assign(\n    {},\n    sheetState.config || {},\n    prev.config || {},\n    inc.config || {}\n  );\n  if (isEditedOnSheet('config') && !isMutatedOnWeb('config')) {\n    finalConfig.systemName = sheetState.config.systemName;\n    finalConfig.storeName = sheetState.config.storeName;\n    finalConfig.taxId = sheetState.config.taxId;\n    finalConfig.announcement = sheetState.config.announcement;\n    finalConfig.receiptFooter = sheetState.config.receiptFooter;\n  }\n\n  // 處理一般管理員帳號密碼（支援新增多位一般管理員、老闆初始密碼 Chu610221 可修改、以及試算表與網頁雙向同步）\n  var finalManagers = resolveArrayCol('managers', 'account');\n\n  return {\n    config: finalConfig,\n    categories: finalCategories,\n    categoryTaxExempt: finalTaxExempt,\n    userCustomizedCategories: true,\n    purgedLegacyPokemonYugioh: true,\n    fixedPipiToys25508846Locked: true,\n    specialSales25508846Applied: true,\n    bossInitChu610221Set: true,\n    staff: resolveArrayCol('staff', 'email'),\n    products: resolveArrayCol('products', 'code'),\n    orders: resolveArrayCol('orders', 'orderNo'),\n    attendance: resolveArrayCol('attendance', 'id'),\n    preorders: resolveArrayCol('preorders', 'preorderNo'),\n    transfers: resolveArrayCol('transfers', 'transferNo'),\n    members: resolveArrayCol('members', 'id'),\n    peers: resolveArrayCol('peers', 'id'),\n    managers: finalManagers,\n    memos: Object.assign({}, prev.memos || {}, inc.memos || {})\n  };\n}\n\n/* ========================= 寫入 Google Sheet 9 大分頁與雲端 JSON ========================= */\n\nfunction writeSheetRows(ss, tabName, headers, rows) {\n  if (!ss || typeof ss.getSheetByName !== 'function') {\n    return initAndTestCloudSync();\n  }\n  var sh = ss.getSheetByName(tabName);\n  if (!sh) {\n    sh = ss.insertSheet(tabName);\n  }\n  sh.clearContents();\n  var safeRows = (rows && rows.length > 0)\n    ? rows.map(function(r) {\n        return headers.map(function(_, idx) {\n          return (r[idx] !== undefined && r[idx] !== null) ? r[idx] : '';\n        });\n      })\n    : [];\n  var data = [headers].concat(safeRows);\n  sh.getRange(1, 1, data.length, headers.length).setValues(data);\n  return sh;\n}\n\nfunction writeAllTabsAndJson(ss, state) {\n  var safeState = state || {};\n  var now = new Date().toLocaleString('zh-TW', { hour12: false });\n\n  // 確保固定銷售員 PIPI TOY’S (25508846) 永遠存在且密碼鎖定\n  var rawStaff = Array.isArray(safeState.staff) ? safeState.staff : [];\n  var otherStaff = rawStaff.filter(function(s) { return s && s.email !== '25508846' && !s.isFixedAccount; });\n  safeState.staff = [{\n    email: '25508846',\n    name: \"PIPI TOY’S\",\n    role: '一般銷售員',\n    status: '永久啟用 (不可刪除・密碼不可修改)',\n    pin: '25508846',\n    mustChangePwd: false,\n    isFixedAccount: true\n  }].concat(otherStaff);\n\n  // 確保一般管理員帳號存在\n  var defaultMgrs = [\n    { account: 'Chu,Tsung-Shang', name: '朱宗上', title: '老闆 (一般管理員)', pin: 'Chu610221', mustChangePwd: false },\n    { account: 'Lin,Ya-Ting', name: '林雅婷', title: '老闆娘 (一般管理員)', pin: '0000', mustChangePwd: true }\n  ];\n  if (!Array.isArray(safeState.managers)) safeState.managers = [];\n  defaultMgrs.forEach(function(dm) {\n    if (!safeState.managers.some(function(m) { return m && m.account === dm.account; })) {\n      safeState.managers.push(dm);\n    }\n  });\n\n  if (!safeState.config) safeState.config = {};\n  safeState.config.lastCloudSync = now;\n  safeState.config.driveFolderId = FOLDER_ID;\n  safeState.config.cloudSheetId = SHEET_ID;\n  safeState.config.cloudJsonFileId = JSON_FILE_ID;\n\n  // 分頁 1：1_員工帳號密碼\n  var staffRows = safeState.staff.map(function(s, i) {\n    var isFixed = s.email === '25508846' || Boolean(s.isFixedAccount);\n    return [\n      isFixed ? 'STF-FIXED' : ('STF-' + String(i + 1).padStart(3, '0')),\n      isFixed ? '25508846' : (s.email || ''),\n      isFixed ? \"PIPI TOY’S\" : (s.name || s.email || ''),\n      isFixed ? '普通銷售員 (永久固定帳號)' : (s.role || '普通銷售員'),\n      isFixed ? '25508846' : String(s.pin || '0000'),\n      isFixed ? 'FALSE' : ((!isCompliantPassword8Plus(s.pin || '0000') || Boolean(s.mustChangePwd)) ? 'TRUE' : 'FALSE'),\n      isFixed ? '永久啟用 (不可刪除・密碼不可修改)' : (s.status || '啟用'),\n      s.createdAt || now,\n      now\n    ];\n  });\n  var stfSh = ss.getSheetByName('1_員工帳號密碼') || ss.insertSheet('1_員工帳號密碼');\n  stfSh.getRange(1, 5, Math.max(2, staffRows.length + 2), 1).setNumberFormat('@');\n  writeSheetRows(\n    ss,\n    '1_員工帳號密碼',\n    ['員工編號 (ID)', '員工登入帳號', '員工姓名', '職稱', '登入密碼 (8字以上含大小寫英數/初始0000)', '需強制改密碼 (mustChangePwd)', '狀態', '建立時間', '最後更新時間'],\n    staffRows\n  );\n  stfSh.getRange(2, 5, Math.max(1, staffRows.length), 1).setNumberFormat('@');\n\n  // 分頁 2：2_貨物資料與庫存\n  var prodSh = writeSheetRows(\n    ss,\n    '2_貨物資料與庫存',\n    ['商品條碼 (8位數字)', '商品名稱', '分類', '單位', '進貨價 ($)', '市場價 ($)', '售價 ($)', '目前庫存數量', '安全庫存警示量', '最後異動時間'],\n    (safeState.products || []).map(function(p) {\n      return [\n        /^\\d+$/.test(String(p.code || '')) ? Number(p.code) : (p.code || ''),\n        p.name || '',\n        p.category || '未分類',\n        '件',\n        Number(p.cost) || 0,\n        Number(p.marketPrice !== undefined ? p.marketPrice : p.price) || 0,\n        Number(p.price) || 0,\n        Number(p.stock) || 0,\n        10,\n        now\n      ];\n    })\n  );\n  if (prodSh) {\n    prodSh.setColumnWidth(1, 115);\n    prodSh.setColumnWidth(2, 150);\n    prodSh.setColumnWidth(3, 110);\n    prodSh.setColumnWidth(4, 70);\n    prodSh.setColumnWidth(5, 95);\n    prodSh.setColumnWidth(6, 95);\n    prodSh.setColumnWidth(7, 95);\n    prodSh.setColumnWidth(8, 110);\n    prodSh.setColumnWidth(9, 115);\n    prodSh.setColumnWidth(10, 155);\n    if (prodSh.getLastRow() >= 2) {\n      prodSh.getRange(2, 1, prodSh.getLastRow() - 1, 1).setNumberFormat('00000000');\n    }\n  }\n\n  // 分頁 3：3_每日銷售明細\n  writeSheetRows(\n    ss,\n    '3_每日銷售明細',\n    ['交易單號', '交易日期時間', '收銀員帳號', '收銀員姓名', '客戶/會員名稱', '付款方式', '商品明細摘要', '商品小計 ($)', '折扣金額 ($)', '發票稅開關 (ON/OFF)', '5%發票稅額 ($)', '實收總額 ($)', '商品總進貨成本 ($)', '單筆毛利 ($)', '扣除發票稅後淨利 ($)', '狀態'],\n    (safeState.orders || []).map(function(o) {\n      var taxAmt = (typeof o.invoiceTax === 'number') ? o.invoiceTax : (typeof o.taxIncluded === 'number' ? o.taxIncluded : 0);\n      var taxOn = (o.invoiceTaxEnabled !== undefined) ? o.invoiceTaxEnabled : (taxAmt > 0);\n      var totalVal = Number(o.total) || 0;\n      var costVal = Number(o.totalCost) || 0;\n      var grossVal = totalVal - costVal;\n      var netVal = grossVal - taxAmt;\n      return [\n        o.orderNo || '',\n        o.time || '',\n        o.cashier || 'tw202501tw@gmail.com',\n        o.cashier || '管理員',\n        o.memberName || '一般散客',\n        o.payMethod || '現金',\n        (o.items || []).map(function(x) { return x.name + '($' + x.price + ')x' + x.qty; }).join('; '),\n        Number(o.subtotal) || totalVal,\n        Number(o.discount) || 0,\n        taxOn ? 'ON' : 'OFF',\n        taxAmt,\n        totalVal,\n        costVal,\n        grossVal,\n        netVal,\n        o.status || '已完成'\n      ];\n    })\n  );\n\n  // 分頁 4：4_員工打卡紀錄\n  writeSheetRows(\n    ss,\n    '4_員工打卡紀錄',\n    ['打卡紀錄編號', '日期', '時間 (上班~下班)', '員工帳號', '班別', '累積工時 (小時)', '打卡狀態', '備註說明'],\n    (safeState.attendance || []).map(function(a) {\n      return [\n        a.id || '',\n        a.date || '',\n        (a.clockIn || '') + ' ~ ' + (a.clockOut || '上班值勤中'),\n        a.account || '',\n        a.shift || '正常班',\n        Number(a.hours) || 0,\n        a.clockOut ? '已下班退勤' : '上班值勤中',\n        a.note || ''\n      ];\n    })\n  );\n\n  // 分頁 5：5_預購商品紀錄\n  writeSheetRows(\n    ss,\n    '5_預購商品紀錄',\n    ['預購單號', '建立時間', '預購客人姓名', '聯絡電話', '預購商品名稱', '分類', '數量', '預估進貨價 ($)', '市場價 ($)', '預購售價 ($)', '商品總價 ($)', '已收訂金 ($)', '訂金付款方式', '待補尾款 ($)', '預計到貨日', '取貨狀態', '尾款結清時間', '經手員工', '備註'],\n    (safeState.preorders || []).map(function(p) {\n      return [\n        p.preorderNo || '',\n        p.createdAt || '',\n        p.customerName || '',\n        p.phone || '',\n        p.itemName || '',\n        p.category || '未分類',\n        Number(p.qty) || 1,\n        Number(p.unitCost) || 0,\n        Number(p.marketPrice !== undefined ? p.marketPrice : p.unitPrice) || 0,\n        Number(p.unitPrice) || 0,\n        Number(p.totalPrice) || 0,\n        Number(p.depositPaid) || 0,\n        p.payMethod || '現金',\n        Number(p.balanceDue) || 0,\n        p.arrivalDate || '待定',\n        p.status || '待取貨',\n        p.completedAt || '',\n        p.handler || '',\n        p.note || ''\n      ];\n    })\n  );\n\n  // 分頁 6：6_同行調貨紀錄\n  writeSheetRows(\n    ss,\n    '6_同行調貨紀錄',\n    ['調貨單號', '日期時間', '調貨類型', '同行店名', '商品代碼 (SKU)', '商品名稱', '數量', '進貨價 ($)', '同行調貨單價 ($)', '市場/零售價 ($)', '調貨總金額 ($)', '結算狀態', '經手人', '備註'],\n    (safeState.transfers || []).map(function(t) {\n      return [\n        t.transferNo || '',\n        t.time || '',\n        t.direction === 'in' ? '從同行調入' : '調出給同行',\n        t.peerName || '',\n        t.prodCode || t.sku || '',\n        t.prodName || t.productName || '',\n        Number(t.qty) || 1,\n        Number(t.unitCost || t.unitPrice) || 0,\n        Number(t.unitPrice || t.peerUnitPrice) || 0,\n        Number(t.retailPrice || t.unitPrice) || 0,\n        Number(t.total || t.totalAmount) || 0,\n        t.settled ? '已結清' : '未結清',\n        '管理員/員工',\n        t.note || ''\n      ];\n    })\n  );\n\n  // 分頁 7：7_會員與同行名冊\n  var crmRows = (safeState.members || []).map(function(m) {\n    return [m.id || '', m.name || '', m.tier || '一般會員', m.phone || '', '', Number(m.spent) || 0, Number(m.points) || 0, '門市會員'];\n  }).concat((safeState.peers || []).map(function(p) {\n    return [p.id || '', p.name || '', '合作同行', p.phone || '', p.contact || '', 0, 0, p.note || '同行店家'];\n  }));\n  writeSheetRows(\n    ss,\n    '7_會員與同行名冊',\n    ['編號', '名稱/店名', '身份類別 (一般會員/VIP會員/合作同行)', '聯絡電話', '聯絡人/LINE', '累積消費或調貨額 ($)', '目前點數', '備註'],\n    crmRows\n  );\n\n  // 分頁 8：8_系統設定\n  var cfg = safeState.config || {};\n  writeSheetRows(\n    ss,\n    '8_系統設定',\n    ['設定項目代碼', '設定項目名稱', '目前設定值', '說明'],\n    [\n      ['systemName', '結帳系統名稱', cfg.systemName || 'PIPI結帳系統', '可直接修改此格並同步至網站標題'],\n      ['storeName', '店鋪名稱', cfg.storeName || 'PIPI 旗艦零售門市', '可直接修改此格並同步至雙聯收據表頭'],\n      ['taxId', '統編與電話', cfg.taxId || '統編 48676299 / 02-2550-8846', '可直接修改此格並同步至雙聯收據'],\n      ['announcement', '系統跑馬燈公告', cfg.announcement || '', '可直接修改頂部公告文字'],\n      ['receiptFooter', '收據底部感謝詞', cfg.receiptFooter || '', '可直接修改雙聯明細單頁尾文字'],\n      ['taxRate', '發票稅率 (%)', '5', '開啟發票稅時自動計算 5% 營業稅並從每日淨利扣除'],\n      ['parkingFee', '每月公司停車場固定費用 ($)', '5500', '每月淨利潤固定扣除 $5,500 停車場費用'],\n      ['categories', '自訂商品分類與免稅規則', (safeState.categories || []).map(function(c) { return c + ((safeState.categoryTaxExempt && safeState.categoryTaxExempt[c]) ? '(開啟發票稅:否)' : '(開啟發票稅:是)'); }).join(', ') || '尚未新增分類', '可直接修改分類名稱與(開啟發票稅:是/否)'],\n      ['lastCloudSync', '最後雲端同步時間', now, '試算表與網站雙向即時同步']\n    ]\n  );\n\n  // 分頁 9：9_一般管理員帳號密碼\n  var mgrSh = ss.getSheetByName('9_一般管理員帳號密碼') || ss.insertSheet('9_一般管理員帳號密碼');\n  mgrSh.getRange(1, 5, Math.max(3, safeState.managers.length + 2), 1).setNumberFormat('@');\n  var managerSheetRows = safeState.managers.map(function(m, i) {\n    var isBoss = (m.account === 'Chu,Tsung-Shang');\n    var pinStr = String(m.pin || (isBoss ? 'Chu610221' : '0000'));\n    var mustChg = !isCompliantPassword8Plus(pinStr) ? true : Boolean(m.mustChangePwd);\n    return [\n      'MGR-' + String(i + 1).padStart(2, '0'),\n      m.account,\n      m.name,\n      m.title || '一般管理員',\n      pinStr,\n      mustChg ? 'TRUE' : 'FALSE',\n      mustChg ? '啟用 (初始密碼0000，首次登入強制修改為≥8位英數密碼)' : (isBoss ? '啟用 (老闆初始Chu610221・可修改並自動同步)' : '啟用 (已設定≥8位專屬密碼並自動同步)'),\n      m.createdAt || now,\n      now\n    ];\n  });\n  writeSheetRows(\n    ss,\n    '9_一般管理員帳號密碼',\n    ['管理員編號 (ID)', '一般管理員登入帳號', '管理員姓名', '職稱', '登入密碼 (初始0000 / 修改後自動變更)', '需強制改密碼 (mustChangePwd)', '狀態', '建立時間', '最後更新時間'],\n    managerSheetRows\n  );\n  mgrSh.getRange(2, 5, Math.max(1, managerSheetRows.length), 1).setNumberFormat('@');\n\n  // 重新讀取寫入後的試算表計算最新快照指紋，存入雲端 JSON 作為下次雙向比對基準\n  var writtenSheetState = readFullStateFromSheets(ss, safeState);\n  safeState._sheetDigests = computeStateDigests(writtenSheetState);\n  writeCloudJsonState(safeState);\n\n  return { syncedAt: now, state: safeState };\n}\n\n/* ========================= Web App API 端點 (doPost / doGet) ========================= */\n\nfunction doPost(e) {\n  var lock = LockService.getScriptLock();\n  lock.tryLock(15000);\n  try {\n    if (!e || !e.postData || !e.postData.contents) {\n      var initRes = initAndTestCloudSync();\n      return ContentService\n        .createTextOutput(JSON.stringify({ ok: true, schemaVersion: SCHEMA_VERSION, syncedAt: initRes.syncedAt, state: initRes.state }))\n        .setMimeType(ContentService.MimeType.JSON);\n    }\n    var payload = JSON.parse(e.postData.contents);\n    var ss = SpreadsheetApp.openById(SHEET_ID);\n    var prevJson = readCloudJsonState();\n    var merged = mergeForWebPost(payload.state || {}, payload, ss, prevJson);\n    var res = writeAllTabsAndJson(ss, merged);\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: true, schemaVersion: SCHEMA_VERSION, syncedAt: res.syncedAt, state: res.state }))\n      .setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))\n      .setMimeType(ContentService.MimeType.JSON);\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction doGet(e) {\n  var lock = LockService.getScriptLock();\n  lock.tryLock(10000);\n  try {\n    var ss = SpreadsheetApp.openById(SHEET_ID);\n    var prevJson = readCloudJsonState();\n    var sheetState = readFullStateFromSheets(ss, prevJson);\n    var merged = mergeForManualExec(sheetState, prevJson);\n\n    // 若偵測到使用者剛在 Google 試算表直接修改過任何分頁，自動回存至雲端 JSON 並回傳最新狀態給網站\n    var prevDigests = prevJson._sheetDigests || null;\n    var curDigests = computeStateDigests(sheetState);\n    if (!prevDigests || stableDigest(curDigests) !== stableDigest(prevDigests)) {\n      merged._sheetDigests = curDigests;\n      writeCloudJsonState(merged);\n    }\n\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: true, schemaVersion: SCHEMA_VERSION, state: merged }))\n      .setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))\n      .setMimeType(ContentService.MimeType.JSON);\n  } finally {\n    lock.releaseLock();\n  }\n}";
+                const gasSnippet = "/**\n * ============================================================================\n * 【檔案二：Google Apps Script 雙向防丟失雲端同步程式碼 (程式碼.gs / Code.gs)】\n * ⚠️ 注意：這個檔案「不是網頁」，請勿放到 SnapDeploy 或 GitHub 網站！\n * ✅ 正確放置位置：Google 試算表「PIPI結帳系統_雲端總資料庫」-> 頂部選單「擴充功能」->「Apps Script」\n *\n * ✨ 核心保護機制（資料永遠不遺失）：\n * 1. 【Google 試算表 9 大分頁可直接修改任何資料】：\n *    無論您在試算表直接新增／修改／刪除「員工帳號密碼、商品條碼與庫存、銷售明細、打卡紀錄、\n *    預購單、同行調貨、會員與同行名冊、系統設定與分類、一般管理員密碼」，系統都會雙向讀取並保留！\n * 2. 【按「▶ 執行」絕不清空試算表修改】：\n *    在試算表改完資料後進入 Apps Script 按「▶ 執行」(initAndTestCloudSync)，程式會以試算表最新修改為準，\n *    自動合併寫回雲端 JSON 資料庫，資料 100% 不會不見！\n * 3. 【GitHub / 網站更新程式碼後同步絕不洗掉資料】：\n *    即使在 GitHub 更新網頁程式碼或換新電腦開啟，後端設有防空值覆蓋鎖 (Anti-Wipe Guard)，\n *    未載入雲端資料前絕不允許空白狀態覆蓋試算表或雲端既有紀錄！\n *\n * ⚠️ 貼上程式碼並按儲存後，請務必執行一次更新部署：\n *    右上角「部署」->「管理部署作業」-> 點右上角鉛筆圖示「編輯」-> 版本選「建立新版本」->「部署」\n * ============================================================================\n */\n\nvar FOLDER_ID = '1-ZXsXnlhzm7YTg5gQG5bh4vMNmr6HO8C';\nvar SHEET_ID = '1Ma9LwRPU1uj3Bf_Qehz4PBcpr7CFbpa1aSXa8vhrWx0';\nvar JSON_FILE_ID = '13Y7BriAsKt3sOckPW0m5MCIGA1cptBEX';\nvar SCHEMA_VERSION = 13;\n\n/**\n * 試算表開啟時自動建立頂部快捷選單，讓您在 Google 試算表改完資料後也可一鍵同步\n */\nfunction onOpen() {\n  try {\n    SpreadsheetApp.getUi()\n      .createMenu('⚡ PIPI雲端同步')\n      .addItem('🔄 將試算表最新修改同步至網站雲端', 'initAndTestCloudSync')\n      .addToUi();\n  } catch (e) {}\n}\n\n/**\n * 1. 預設首選執行函式：在試算表修改任何資料後，於 Apps Script 點擊「▶ 執行」即執行此函式！\n *    以試算表 9 大分頁最新內容為主，安全合併雲端尚未寫入的紀錄並回存，資料絕不遺失！\n */\nfunction initAndTestCloudSync() {\n  var lock = LockService.getScriptLock();\n  lock.tryLock(15000);\n  try {\n    var ss = SpreadsheetApp.openById(SHEET_ID);\n    var prevJson = readCloudJsonState();\n    var sheetState = readFullStateFromSheets(ss, prevJson);\n    var merged = mergeForManualExec(sheetState, prevJson);\n    var res = writeAllTabsAndJson(ss, merged);\n    console.log('✅ 雙向同步完成！試算表 9 大分頁的修改已完整保留並同步至雲端資料庫 (' + res.syncedAt + ')。若剛更新程式碼，請記得點右上角「部署 -> 管理部署作業 -> 鉛筆編輯 -> 建立新版本 -> 部署」！');\n    return res;\n  } finally {\n    lock.releaseLock();\n  }\n}\n\n/* ========================= 基礎工具函式 ========================= */\n\nfunction isCompliantPassword8Plus(pwd) {\n  var s = String(pwd || '');\n  return s.length >= 8 && /[A-Z]/.test(s) && /[a-z]/.test(s) && /\\d/.test(s) && !/\\s/.test(s) && s !== '0000';\n}\n\nfunction cleanNum(val, fallback) {\n  if (val === '' || val === null || val === undefined) return fallback !== undefined ? fallback : 0;\n  if (typeof val === 'number') return isNaN(val) ? (fallback || 0) : val;\n  var cleaned = String(val).replace(/[$,NT\\s，]/gi, '');\n  var n = Number(cleaned);\n  return isNaN(n) ? (fallback !== undefined ? fallback : 0) : n;\n}\n\nfunction normalizeDateTimeStr(str, fallbackNow) {\n  var s = String(str || '').trim();\n  if (!s) return fallbackNow || new Date().toLocaleString('zh-TW', { hour12: false });\n  var m = s.match(/^(\\d{4})[\\/\\-](\\d{1,2})[\\/\\-](\\d{1,2})(.*)$/);\n  if (m) {\n    var yyyy = m[1];\n    var mm = ('0' + m[2]).slice(-2);\n    var dd = ('0' + m[3]).slice(-2);\n    var rest = m[4] || '';\n    return yyyy + '/' + mm + '/' + dd + rest;\n  }\n  return s;\n}\n\nfunction normalizeDateOnlyYMD(str) {\n  var s = String(str || '').trim();\n  var m = s.match(/(\\d{4})[\\/\\-](\\d{1,2})[\\/\\-](\\d{1,2})/);\n  if (m) {\n    return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);\n  }\n  return s;\n}\n\nfunction stableDigest(val) {\n  try {\n    return JSON.stringify(val === undefined ? null : val);\n  } catch (e) {\n    return '';\n  }\n}\n\nfunction computeStateDigests(st) {\n  var s = st || {};\n  return {\n    staff: stableDigest((s.staff || []).map(function(x) { return [x.email, x.name, x.role, x.pin, Boolean(x.mustChangePwd), x.status]; })),\n    products: stableDigest((s.products || []).map(function(x) { return [String(x.code), x.name, x.category, x.unit||'件', Boolean(x.isPreorder), x.arrivalDate||'', x.releaseDate||'', Number(x.cost)||0, Number(x.marketPrice !== undefined ? x.marketPrice : x.price)||0, Number(x.price)||0, Number(x.stock)||0]; })),\n    orders: stableDigest((s.orders || []).map(function(x) { return [x.orderNo, x.time, x.memberName, x.payMethod, Number(x.subtotal)||0, Number(x.discount)||0, Number(x.invoiceTax)||0, Number(x.total)||0, Number(x.totalCost)||0, Number(x.profit)||0, x.status]; })),\n    attendance: stableDigest((s.attendance || []).map(function(x) { return [x.id, x.date, x.clockIn, x.clockOut, x.account, x.shift, Number(x.hours)||0, x.note]; })),\n    preorders: stableDigest((s.preorders || []).map(function(x) { return [x.preorderNo, x.customerName, x.phone, x.itemName, x.category, Number(x.qty)||1, Number(x.unitCost)||0, Number(x.marketPrice)||0, Number(x.unitPrice)||0, Number(x.depositPaid)||0, Number(x.balanceDue)||0, x.arrivalDate, x.status, x.note]; })),\n    transfers: stableDigest((s.transfers || []).map(function(x) { return [x.transferNo, x.direction, x.peerName, String(x.prodCode), x.prodName, Number(x.qty)||1, Number(x.unitPrice)||0, Number(x.retailPrice)||0, Number(x.total)||0, Boolean(x.settled), x.note]; })),\n    members: stableDigest((s.members || []).map(function(x) { return [x.id, x.name, x.tier, x.phone, Number(x.spent)||0, Number(x.points)||0]; })),\n    peers: stableDigest((s.peers || []).map(function(x) { return [x.id, x.name, x.phone, x.contact, x.note]; })),\n    config: stableDigest([\n      s.config && s.config.systemName,\n      s.config && s.config.storeName,\n      s.config && s.config.taxId,\n      s.config && s.config.announcement,\n      s.config && s.config.receiptFooter\n    ]),\n    categories: stableDigest([s.categories || [], s.categoryTaxExempt || {}]),\n    managers: stableDigest((s.managers || []).map(function(x) { return [x.account, x.name, x.title, String(x.pin || '0000'), Boolean(x.mustChangePwd)]; }))\n  };\n}\n\nfunction readCloudJsonState() {\n  try {\n    var raw = DriveApp.getFileById(JSON_FILE_ID).getBlob().getDataAsString('UTF-8');\n    return JSON.parse(raw) || {};\n  } catch (err) {\n    return {};\n  }\n}\n\nfunction writeCloudJsonState(stateObj) {\n  var text = JSON.stringify(stateObj || {}, null, 2);\n  try {\n    DriveApp.getFileById(JSON_FILE_ID).setContent(text);\n  } catch (jsonErr) {\n    var folder = DriveApp.getFolderById(FOLDER_ID);\n    var files = folder.getFilesByName('PIPI_POS_Cloud_Database.json');\n    if (files.hasNext()) {\n      files.next().setContent(text);\n    } else {\n      folder.createFile('PIPI_POS_Cloud_Database.json', text, MimeType.PLAIN_TEXT);\n    }\n  }\n}\n\n/* ========================= 從 Google Sheet 9 大分頁完整讀取所有資料 ========================= */\n\nfunction getSheetDataPair(ss, tabName) {\n  var sh = ss.getSheetByName(tabName);\n  if (!sh) return { exists: false, headers: [], rawRows: [], dispRows: [] };\n  var lastRow = sh.getLastRow();\n  var lastCol = sh.getLastColumn();\n  if (lastRow < 1 || lastCol < 1) return { exists: true, headers: [], rawRows: [], dispRows: [] };\n  var range = sh.getRange(1, 1, lastRow, lastCol);\n  var raw = range.getValues();\n  var disp = range.getDisplayValues();\n  return {\n    exists: true,\n    headers: disp[0].map(function(h) { return String(h || '').trim(); }),\n    rawRows: raw.slice(1),\n    dispRows: disp.slice(1)\n  };\n}\n\nfunction parseOrderItemsSummary(summaryStr, fallbackTotal, fallbackCost) {\n  var s = String(summaryStr || '').trim();\n  if (!s) return [];\n  var parts = s.split(/\\s*;\\s*|\\s*、\\s*/).filter(Boolean);\n  var items = [];\n  parts.forEach(function(part, idx) {\n    var m = part.match(/^(.+?)\\(\\$([0-9.,]+)\\)x([0-9.]+)$/);\n    if (m) {\n      var nm = m[1].trim();\n      var pr = cleanNum(m[2], 0);\n      var qt = Math.max(1, cleanNum(m[3], 1));\n      items.push({\n        id: 'SH_ITEM_' + idx,\n        code: '',\n        name: nm,\n        price: pr,\n        cost: 0,\n        qty: qt,\n        lineTotal: pr * qt\n      });\n    } else {\n      items.push({\n        id: 'SH_ITEM_' + idx,\n        code: '',\n        name: part,\n        price: parts.length === 1 ? cleanNum(fallbackTotal, 0) : 0,\n        cost: parts.length === 1 ? cleanNum(fallbackCost, 0) : 0,\n        qty: 1,\n        lineTotal: parts.length === 1 ? cleanNum(fallbackTotal, 0) : 0\n      });\n    }\n  });\n  return items;\n}\n\nfunction readFullStateFromSheets(ss, baseJson) {\n  var prev = baseJson || {};\n  var prevCfg = prev.config || {};\n  var nowStr = new Date().toLocaleString('zh-TW', { hour12: false });\n\n  // 1. 讀取 1_員工帳號密碼\n  var t1 = getSheetDataPair(ss, '1_員工帳號密碼');\n  var prevStaffMap = {};\n  (prev.staff || []).forEach(function(s) { if (s && s.email) prevStaffMap[s.email] = s; });\n  var staffList = [];\n  t1.dispRows.forEach(function(dRow) {\n    var email = String(dRow[1] || '').trim();\n    var name = String(dRow[2] || '').trim();\n    if (!email && !name) return;\n    if (!email) email = name;\n    if (email === '25508846') {\n      staffList.push({\n        email: '25508846',\n        name: \"PIPI TOY’S\",\n        role: '一般銷售員',\n        status: '永久啟用 (不可刪除・密碼不可修改)',\n        pin: '25508846',\n        mustChangePwd: false,\n        isFixedAccount: true,\n        createdAt: dRow[7] || nowStr\n      });\n      return;\n    }\n    var rawPin = String(dRow[4] || '').trim();\n    if (!rawPin || rawPin === '0') rawPin = '0000';\n    var mustFlag = String(dRow[5] || '').trim().toUpperCase();\n    var oldStf = prevStaffMap[email];\n    var mustChange = (!isCompliantPassword8Plus(rawPin))\n      ? true\n      : (mustFlag === 'TRUE' && oldStf && String(oldStf.pin) === rawPin ? true : false);\n    staffList.push({\n      email: email,\n      name: name || email,\n      role: String(dRow[3] || '').trim() || '一般銷售員',\n      status: String(dRow[6] || '').trim() || '啟用',\n      pin: rawPin,\n      mustChangePwd: mustChange,\n      isFixedAccount: false,\n      createdAt: String(dRow[7] || '').trim() || (oldStf && oldStf.createdAt) || nowStr,\n      pwdUpdatedAt: (oldStf && String(oldStf.pin) === rawPin) ? (oldStf.pwdUpdatedAt || Date.now()) : Date.now()\n    });\n  });\n  if (!staffList.some(function(s) { return s.email === '25508846'; })) {\n    staffList.unshift({\n      email: '25508846',\n      name: \"PIPI TOY’S\",\n      role: '一般銷售員',\n      status: '永久啟用 (不可刪除・密碼不可修改)',\n      pin: '25508846',\n      mustChangePwd: false,\n      isFixedAccount: true,\n      createdAt: nowStr\n    });\n  }\n\n  // 2. 讀取 2_貨物資料與庫存（支援預購狀態、單位、到貨日、發售日及舊版相容）\n  var t2 = getSheetDataPair(ss, '2_貨物資料與庫存');\n  var hasMarketCol = t2.headers.some(function(h) { return h.indexOf('市場價') !== -1; });\n  var hasPreStatusCol = t2.headers.some(function(h) { return h.indexOf('商品狀態') !== -1; });\n  var prevProdByCode = {};\n  (prev.products || []).forEach(function(p) { if (p && p.code !== undefined) prevProdByCode[String(p.code).trim()] = p; });\n  var products = [];\n  t2.dispRows.forEach(function(dRow, idx) {\n    var rRow = t2.rawRows[idx] || [];\n    var codeStr = String(dRow[0] || '').trim();\n    var nameStr = String(dRow[1] || '').trim();\n    if (!codeStr && !nameStr) return;\n    if (!codeStr) codeStr = 'ITEM' + String(idx + 1).padStart(4, '0');\n    var catStr = String(dRow[2] || '').trim() || '未分類';\n    var unitStr = String(dRow[3] || '').trim() || '件';\n    var costVal = cleanNum(rRow[4] !== '' ? rRow[4] : dRow[4], 0);\n    var mktVal, priceVal, stockVal;\n    if (hasMarketCol) {\n      priceVal = cleanNum(rRow[6] !== '' ? rRow[6] : dRow[6], 0);\n      mktVal = cleanNum(rRow[5] !== '' ? rRow[5] : dRow[5], priceVal);\n      stockVal = cleanNum(rRow[7] !== '' ? rRow[7] : dRow[7], 0);\n    } else {\n      priceVal = cleanNum(rRow[5] !== '' ? rRow[5] : dRow[5], 0);\n      mktVal = priceVal;\n      stockVal = cleanNum(rRow[6] !== '' ? rRow[6] : dRow[6], 0);\n    }\n    var existingP = prevProdByCode[codeStr];\n    var isPre = existingP ? Boolean(existingP.isPreorder) : false;\n    var arrDate = existingP ? (existingP.arrivalDate || '') : '';\n    var relDate = existingP ? (existingP.releaseDate || '') : '';\n    if (hasPreStatusCol) {\n      var stRaw = String(dRow[10] || '').trim();\n      if (stRaw === '預購商品') isPre = true;\n      else if (stRaw === '不是預購商品') isPre = false;\n      arrDate = String(dRow[11] || '').trim();\n      relDate = String(dRow[12] || '').trim();\n    }\n    products.push({\n      id: existingP ? existingP.id : ('P_SH_' + codeStr + '_' + idx),\n      code: codeStr,\n      name: nameStr || ('商品 ' + codeStr),\n      category: catStr,\n      unit: unitStr,\n      isPreorder: isPre,\n      arrivalDate: arrDate,\n      releaseDate: relDate,\n      cost: costVal,\n      marketPrice: mktVal || priceVal,\n      price: priceVal,\n      stock: stockVal,\n      icon: isPre ? '🎁' : ((existingP && existingP.icon) ? existingP.icon : '📦')\n    });\n  });\n\n  // 3. 讀取 3_每日銷售明細\n  var t3 = getSheetDataPair(ss, '3_每日銷售明細');\n  var prevOrderMap = {};\n  (prev.orders || []).forEach(function(o) { if (o && o.orderNo) prevOrderMap[String(o.orderNo).trim()] = o; });\n  var orders = [];\n  t3.dispRows.forEach(function(dRow, idx) {\n    var rRow = t3.rawRows[idx] || [];\n    var orderNo = String(dRow[0] || '').trim();\n    var summary = String(dRow[6] || '').trim();\n    var rawTotalCell = dRow[11];\n    if (!orderNo && !summary && !String(rawTotalCell || '').trim()) return;\n    if (!orderNo) orderNo = 'POS-SH-' + String(idx + 1).padStart(3, '0');\n\n    var prevOrd = prevOrderMap[orderNo];\n    var timeStr = normalizeDateTimeStr(dRow[1], (prevOrd && prevOrd.time) || nowStr);\n    var cashier = String(dRow[2] || dRow[3] || '').trim() || 'tw202501tw@gmail.com';\n    var memberName = String(dRow[4] || '').trim() || '一般散客';\n    var payMethod = String(dRow[5] || '').trim() || '現金';\n    var subtotal = cleanNum(rRow[7] !== '' ? rRow[7] : dRow[7], 0);\n    var discount = cleanNum(rRow[8] !== '' ? rRow[8] : dRow[8], 0);\n    var taxSwitchStr = String(dRow[9] || '').trim().toUpperCase();\n    var total = cleanNum(rRow[11] !== '' ? rRow[11] : dRow[11], Math.max(0, subtotal - discount));\n    if (!subtotal && total) subtotal = total + discount;\n    var taxOn = (taxSwitchStr === 'ON' || taxSwitchStr === 'TRUE' || taxSwitchStr === '是');\n    var taxAmt = String(dRow[10] || '').trim() !== ''\n      ? cleanNum(rRow[10] !== '' ? rRow[10] : dRow[10], 0)\n      : (taxOn ? Math.round(total * 0.05) : 0);\n    if (taxAmt > 0) taxOn = true;\n    var totalCost = cleanNum(rRow[12] !== '' ? rRow[12] : dRow[12], 0);\n    var grossProfit = total - totalCost;\n    var profit = grossProfit - taxAmt;\n    var status = String(dRow[15] || '').trim() || '已完成';\n\n    var prevSummary = prevOrd ? (prevOrd.items || []).map(function(x) { return x.name + '($' + x.price + ')x' + x.qty; }).join('; ') : '';\n    var parsedItems = (prevOrd && Array.isArray(prevOrd.items) && prevOrd.items.length > 0 && prevSummary === summary)\n      ? prevOrd.items\n      : parseOrderItemsSummary(summary, total, totalCost);\n\n    orders.push({\n      orderNo: orderNo,\n      time: timeStr,\n      cashier: cashier,\n      memberId: (prevOrd && prevOrd.memberId) || 'M00',\n      memberName: memberName,\n      payMethod: payMethod,\n      subtotal: subtotal,\n      discount: discount,\n      paymentFee: (prevOrd && prevOrd.paymentFee) || 0,\n      invoiceTax: taxAmt,\n      invoiceTaxEnabled: taxOn,\n      total: total,\n      totalCost: totalCost,\n      grossProfit: grossProfit,\n      profit: profit,\n      status: status,\n      items: parsedItems\n    });\n  });\n\n  // 4. 讀取 4_員工打卡紀錄\n  var t4 = getSheetDataPair(ss, '4_員工打卡紀錄');\n  var isNewAttLayout = t4.headers.some(function(h) { return h.indexOf('累積工時') !== -1 || h.indexOf('班別') !== -1; });\n  var prevAttMap = {};\n  (prev.attendance || []).forEach(function(a) { if (a && a.id) prevAttMap[String(a.id).trim()] = a; });\n  var attendance = [];\n  t4.dispRows.forEach(function(dRow, idx) {\n    var rRow = t4.rawRows[idx] || [];\n    var attId = String(dRow[0] || '').trim();\n    var dateRaw = String(dRow[1] || '').trim();\n    var account = String(dRow[3] || '').trim();\n    if (!attId && !dateRaw && !account) return;\n    if (!attId) attId = 'ATT_SH_' + (idx + 1);\n    var oldAtt = prevAttMap[attId];\n    var dateStr = normalizeDateOnlyYMD(dateRaw) || formatDateFallback();\n    var timeRange = String(dRow[2] || '').trim();\n    var clockIn = '', clockOut = '';\n    if (timeRange.indexOf('~') !== -1) {\n      var sp = timeRange.split('~');\n      clockIn = String(sp[0] || '').trim();\n      var outPart = String(sp[1] || '').trim();\n      clockOut = (outPart === '上班值勤中' || outPart === '值勤中') ? '' : outPart;\n    } else {\n      clockIn = timeRange;\n    }\n    var shift = isNewAttLayout ? (String(dRow[4] || '').trim() || '正常班') : '正常班';\n    var hours = isNewAttLayout ? cleanNum(rRow[5] !== '' ? rRow[5] : dRow[5], 0) : 0;\n    var note = String(dRow[7] || '').trim();\n    attendance.push({\n      id: attId,\n      date: dateStr,\n      account: account || '25508846',\n      shift: shift,\n      clockIn: clockIn || '09:00:00',\n      clockInTs: (oldAtt && oldAtt.clockInTs) || 0,\n      clockOut: clockOut,\n      hours: hours,\n      note: note\n    });\n  });\n\n  // 5. 讀取 5_預購商品紀錄（相容 19 欄含市場價 與 18 欄舊表頭）\n  var t5 = getSheetDataPair(ss, '5_預購商品紀錄');\n  var preHasMkt = t5.headers.some(function(h) { return h.indexOf('市場價') !== -1; });\n  var preorders = [];\n  t5.dispRows.forEach(function(dRow, idx) {\n    var rRow = t5.rawRows[idx] || [];\n    var preNo = String(dRow[0] || '').trim();\n    var custName = String(dRow[2] || '').trim();\n    var itemName = String(dRow[4] || '').trim();\n    if (!preNo && !custName && !itemName) return;\n    if (!preNo) preNo = 'PRE-SH-' + String(idx + 1).padStart(3, '0');\n    var qty = Math.max(1, cleanNum(rRow[6] !== '' ? rRow[6] : dRow[6], 1));\n    var unitCost, mktPrice, unitPrice, totalPrice, depositPaid, payMethod, balanceDue, arrivalDate, status, completedAt, handler, note;\n    if (preHasMkt) {\n      unitCost = cleanNum(rRow[7] !== '' ? rRow[7] : dRow[7], 0);\n      unitPrice = cleanNum(rRow[9] !== '' ? rRow[9] : dRow[9], 0);\n      mktPrice = cleanNum(rRow[8] !== '' ? rRow[8] : dRow[8], unitPrice);\n      totalPrice = cleanNum(rRow[10] !== '' ? rRow[10] : dRow[10], unitPrice * qty);\n      depositPaid = cleanNum(rRow[11] !== '' ? rRow[11] : dRow[11], 0);\n      payMethod = String(dRow[12] || '').trim() || '現金';\n      balanceDue = String(dRow[13] || '').trim() !== '' ? cleanNum(rRow[13] !== '' ? rRow[13] : dRow[13], 0) : Math.max(0, totalPrice - depositPaid);\n      arrivalDate = normalizeDateOnlyYMD(dRow[14]) || String(dRow[14] || '待定').trim();\n      status = String(dRow[15] || '').trim() || '待取貨';\n      completedAt = String(dRow[16] || '').trim();\n      handler = String(dRow[17] || '').trim() || 'tw202501tw@gmail.com';\n      note = String(dRow[18] || '').trim();\n    } else {\n      unitPrice = cleanNum(rRow[7] !== '' ? rRow[7] : dRow[7], 0);\n      unitCost = cleanNum(rRow[8] !== '' ? rRow[8] : dRow[8], 0);\n      mktPrice = unitPrice;\n      totalPrice = cleanNum(rRow[9] !== '' ? rRow[9] : dRow[9], unitPrice * qty);\n      depositPaid = cleanNum(rRow[10] !== '' ? rRow[10] : dRow[10], 0);\n      payMethod = String(dRow[11] || '').trim() || '現金';\n      balanceDue = String(dRow[12] || '').trim() !== '' ? cleanNum(rRow[12] !== '' ? rRow[12] : dRow[12], 0) : Math.max(0, totalPrice - depositPaid);\n      arrivalDate = normalizeDateOnlyYMD(dRow[13]) || String(dRow[13] || '待定').trim();\n      status = String(dRow[14] || '').trim() || '待取貨';\n      completedAt = String(dRow[15] || '').trim();\n      handler = String(dRow[16] || '').trim() || 'tw202501tw@gmail.com';\n      note = String(dRow[17] || '').trim();\n    }\n    preorders.push({\n      preorderNo: preNo,\n      createdAt: normalizeDateTimeStr(dRow[1], nowStr),\n      customerName: custName || '預購客人',\n      phone: String(dRow[3] || '').trim(),\n      itemName: itemName || '預購商品',\n      category: String(dRow[5] || '').trim() || '未分類',\n      qty: qty,\n      unitCost: unitCost,\n      marketPrice: mktPrice || unitPrice,\n      unitPrice: unitPrice,\n      totalPrice: totalPrice,\n      depositPaid: depositPaid,\n      payMethod: payMethod,\n      balanceDue: balanceDue,\n      arrivalDate: arrivalDate,\n      status: status,\n      completedAt: completedAt,\n      handler: handler,\n      note: note\n    });\n  });\n\n  // 6. 讀取 6_同行調貨紀錄（相容 14 欄新表頭與 17 欄舊表頭）\n  var t6 = getSheetDataPair(ss, '6_同行調貨紀錄');\n  var trfHasRetail = t6.headers.some(function(h) { return h.indexOf('市場/零售價') !== -1; });\n  var transfers = [];\n  t6.dispRows.forEach(function(dRow, idx) {\n    var rRow = t6.rawRows[idx] || [];\n    var trfNo = String(dRow[0] || '').trim();\n    var peerName = String(dRow[3] || '').trim();\n    var prodName = String(dRow[5] || '').trim();\n    if (!trfNo && !peerName && !prodName) return;\n    if (!trfNo) trfNo = 'TRF-SH-' + String(idx + 1).padStart(3, '0');\n    var dirRaw = String(dRow[2] || '').trim();\n    var direction = (dirRaw.indexOf('調入') !== -1 || dirRaw === 'in') ? 'in' : 'out';\n    var qty = Math.max(1, cleanNum(rRow[6] !== '' ? rRow[6] : dRow[6], 1));\n    var unitCost = cleanNum(rRow[7] !== '' ? rRow[7] : dRow[7], 0);\n    var unitPrice = cleanNum(rRow[8] !== '' ? rRow[8] : dRow[8], 0);\n    var retailPrice, total, settledStr, noteStr;\n    if (trfHasRetail) {\n      retailPrice = cleanNum(rRow[9] !== '' ? rRow[9] : dRow[9], unitPrice);\n      total = cleanNum(rRow[10] !== '' ? rRow[10] : dRow[10], unitPrice * qty);\n      settledStr = String(dRow[11] || '').trim();\n      noteStr = String(dRow[13] || '').trim();\n    } else {\n      retailPrice = unitPrice;\n      total = cleanNum(rRow[11] !== '' ? rRow[11] : dRow[11], unitPrice * qty);\n      settledStr = String(dRow[14] || '').trim();\n      noteStr = String(dRow[16] || '').trim();\n    }\n    transfers.push({\n      transferNo: trfNo,\n      time: normalizeDateTimeStr(dRow[1], nowStr),\n      direction: direction,\n      peerName: peerName || '合作同行',\n      prodCode: String(dRow[4] || '').trim(),\n      prodName: prodName || '調貨商品',\n      qty: qty,\n      unitCost: unitCost,\n      unitPrice: unitPrice,\n      retailPrice: retailPrice,\n      total: total,\n      settled: settledStr === '已結清' || settledStr.toUpperCase() === 'TRUE',\n      note: noteStr\n    });\n  });\n\n  // 7. 讀取 7_會員與同行名冊\n  var t7 = getSheetDataPair(ss, '7_會員與同行名冊');\n  var members = [];\n  var peers = [];\n  t7.dispRows.forEach(function(dRow, idx) {\n    var rRow = t7.rawRows[idx] || [];\n    var idStr = String(dRow[0] || '').trim();\n    var nameStr = String(dRow[1] || '').trim();\n    if (!idStr && !nameStr) return;\n    var tierStr = String(dRow[2] || '').trim() || '一般會員';\n    var phoneStr = String(dRow[3] || '').trim();\n    var contactStr = String(dRow[4] || '').trim();\n    var spentVal = cleanNum(rRow[5] !== '' ? rRow[5] : dRow[5], 0);\n    var pointsVal = cleanNum(rRow[6] !== '' ? rRow[6] : dRow[6], 0);\n    var noteStr = String(dRow[7] || '').trim();\n\n    if (tierStr.indexOf('同行') !== -1 || idStr.indexOf('PEER') === 0) {\n      peers.push({\n        id: idStr || ('PEER_SH_' + (idx + 1)),\n        name: nameStr || '合作同行',\n        phone: phoneStr,\n        contact: contactStr,\n        note: noteStr\n      });\n    } else {\n      members.push({\n        id: idStr || ('M_SH_' + (idx + 1)),\n        name: nameStr || '門市會員',\n        tier: tierStr,\n        phone: phoneStr || '0900-000-000',\n        spent: spentVal,\n        points: pointsVal\n      });\n    }\n  });\n\n  // 8. 讀取 8_系統設定（含自訂分類與是否開啟發票稅規則）\n  var t8 = getSheetDataPair(ss, '8_系統設定');\n  var cfg = {\n    systemName: prevCfg.systemName || 'PIPI結帳系統',\n    adminEmail: 'tw202501tw@gmail.com',\n    storeName: prevCfg.storeName || 'PIPI 旗艦零售門市',\n    taxId: prevCfg.taxId || '統編 48676299 / 02-2550-8846',\n    announcement: prevCfg.announcement !== undefined ? prevCfg.announcement : 'PIPI結帳系統 — 全雲端、全模組、使用人數無上限、終身 0 元免月租費！',\n    receiptFooter: prevCfg.receiptFooter !== undefined ? prevCfg.receiptFooter : '感謝您的光臨！本收據由【PIPI結帳系統】免費雲端POS開立',\n    driveFolderId: FOLDER_ID,\n    cloudSheetId: SHEET_ID,\n    cloudJsonFileId: JSON_FILE_ID,\n    cloudWebhookUrl: prevCfg.cloudWebhookUrl || '',\n    autoCloudSync: prevCfg.autoCloudSync !== false,\n    lastCloudSync: prevCfg.lastCloudSync || nowStr\n  };\n  var categories = [];\n  var categoryTaxExempt = {};\n  var foundCatSettingRow = false;\n\n  t8.dispRows.forEach(function(dRow) {\n    var key = String(dRow[0] || '').trim();\n    var val = String(dRow[2] || '').trim();\n    if (!key) return;\n    if (key === 'systemName' && val) cfg.systemName = val;\n    else if (key === 'storeName' && val) cfg.storeName = val;\n    else if (key === 'taxId' && val) cfg.taxId = val;\n    else if (key === 'announcement') cfg.announcement = val;\n    else if (key === 'receiptFooter') cfg.receiptFooter = val;\n    else if (key === 'categories') {\n      foundCatSettingRow = true;\n      if (val && val !== '尚未新增分類') {\n        val.split(/\\s*,\\s*|\\s*，\\s*/).forEach(function(tok) {\n          var t = String(tok || '').trim();\n          if (!t) return;\n          var m = t.match(/^(.+?)\\(開啟發票稅\\s*[:：]\\s*(是|否|ON|OFF)\\)$/i);\n          var catName = m ? m[1].trim() : t;\n          if (!catName) return;\n          if (categories.indexOf(catName) === -1) categories.push(catName);\n          if (m) {\n            var flag = m[2].toUpperCase();\n            categoryTaxExempt[catName] = (flag === '否' || flag === 'OFF');\n          } else if (prev.categoryTaxExempt && prev.categoryTaxExempt[catName] !== undefined) {\n            categoryTaxExempt[catName] = Boolean(prev.categoryTaxExempt[catName]);\n          }\n        });\n      }\n    }\n  });\n  if (!foundCatSettingRow && Array.isArray(prev.categories)) {\n    categories = prev.categories.slice();\n    categoryTaxExempt = prev.categoryTaxExempt || {};\n  }\n  // 若試算表「2_貨物資料與庫存」有填入新分類名稱，自動補進分類清單\n  products.forEach(function(p) {\n    if (p.category && p.category !== '未分類' && categories.indexOf(p.category) === -1) {\n      categories.push(p.category);\n    }\n  });\n\n  // 9. 讀取 9_一般管理員帳號密碼\n  var t9 = getSheetDataPair(ss, '9_一般管理員帳號密碼');\n  var prevMgrMap = {};\n  (prev.managers || []).forEach(function(m) { if (m && m.account) prevMgrMap[m.account] = m; });\n  var managers = [];\n  t9.dispRows.forEach(function(dRow) {\n    var acc = String(dRow[1] || '').trim();\n    var nm = String(dRow[2] || '').trim();\n    if (!acc && !nm) return;\n    if (!acc) acc = nm;\n    var title = String(dRow[3] || '').trim() || '一般管理員';\n    var pin = String(dRow[4] || '').trim();\n    if (!pin || pin === '0') pin = '0000';\n    var mustFlag = String(dRow[5] || '').trim().toUpperCase();\n    var oldM = prevMgrMap[acc];\n    if (acc === 'Chu,Tsung-Shang' && !prev.bossInitChu610221Set && (pin === '0000' || pin === 'Chu61022')) {\n      pin = 'Chu610221';\n    }\n    var mustChange = (!isCompliantPassword8Plus(pin))\n      ? true\n      : (mustFlag === 'TRUE' && oldM && String(oldM.pin) === pin ? true : false);\n    managers.push({\n      account: acc,\n      name: nm || acc,\n      title: title,\n      pin: pin,\n      mustChangePwd: mustChange,\n      pwdUpdatedAt: (oldM && String(oldM.pin) === pin) ? (oldM.pwdUpdatedAt || Date.now()) : Date.now()\n    });\n  });\n\n  var defaultManagers = [\n    { account: 'Chu,Tsung-Shang', name: '朱宗上', title: '老闆 (一般管理員)', pin: 'Chu610221', mustChangePwd: false },\n    { account: 'Lin,Ya-Ting', name: '林雅婷', title: '老闆娘 (一般管理員)', pin: '0000', mustChangePwd: true }\n  ];\n  defaultManagers.forEach(function(dm) {\n    if (!managers.some(function(m) { return m.account === dm.account; })) {\n      var fallbackM = prevMgrMap[dm.account];\n      managers.push(fallbackM ? fallbackM : dm);\n    }\n  });\n\n  return {\n    config: cfg,\n    categories: categories,\n    categoryTaxExempt: categoryTaxExempt,\n    userCustomizedCategories: true,\n    purgedLegacyPokemonYugioh: true,\n    fixedPipiToys25508846Locked: true,\n    specialSales25508846Applied: true,\n    bossInitChu610221Set: true,\n    products: products,\n    members: members,\n    orders: orders,\n    preorders: preorders,\n    managers: managers,\n    staff: staffList,\n    memos: prev.memos || {},\n    peers: peers,\n    transfers: transfers,\n    attendance: attendance\n  };\n}\n\nfunction formatDateFallback() {\n  var d = new Date();\n  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);\n}\n\n/* ========================= 雙向合併引擎（絕不覆蓋遺失） ========================= */\n\nfunction mergeArrayByKey(primaryArr, secondaryArr, keyField) {\n  var out = Array.isArray(primaryArr) ? primaryArr.slice() : [];\n  var seen = {};\n  out.forEach(function(item) {\n    if (item && item[keyField] !== undefined) seen[String(item[keyField]).trim()] = true;\n  });\n  (secondaryArr || []).forEach(function(item) {\n    if (!item) return;\n    var k = item[keyField] !== undefined ? String(item[keyField]).trim() : '';\n    if (k && !seen[k]) {\n      seen[k] = true;\n      out.push(item);\n    }\n  });\n  return out;\n}\n\n/**\n * 當使用者在試算表改完資料並按 Apps Script「▶ 執行」(initAndTestCloudSync) 時：\n * - 若該分頁在試算表有修改（與上次寫入快照不同）或有資料 -> 100% 採用試算表最新修改！\n * - 若是第一次初始化快照（尚未有 _sheetDigests），則將試算表與雲端 JSON 兩邊資料無損聯集合併！\n */\nfunction mergeForManualExec(sheetState, prevJson) {\n  var prev = prevJson || {};\n  var prevDigests = prev._sheetDigests || null;\n  var curSheetDigests = computeStateDigests(sheetState);\n\n  if (!prevDigests) {\n    // 首次啟用雙向快照：無損合併試算表與雲端 JSON 兩端所有既有紀錄\n    var mergedCats = (sheetState.categories || []).slice();\n    (prev.categories || []).forEach(function(c) {\n      if (c && c !== '寶可夢' && c !== '遊戲王' && mergedCats.indexOf(c) === -1) mergedCats.push(c);\n    });\n    var mergedTaxMap = Object.assign({}, prev.categoryTaxExempt || {}, sheetState.categoryTaxExempt || {});\n    return Object.assign({}, sheetState, {\n      categories: mergedCats,\n      categoryTaxExempt: mergedTaxMap,\n      staff: mergeArrayByKey(sheetState.staff, prev.staff, 'email'),\n      products: mergeArrayByKey(sheetState.products, prev.products, 'code'),\n      orders: mergeArrayByKey(sheetState.orders, prev.orders, 'orderNo'),\n      attendance: mergeArrayByKey(sheetState.attendance, prev.attendance, 'id'),\n      preorders: mergeArrayByKey(sheetState.preorders, prev.preorders, 'preorderNo'),\n      transfers: mergeArrayByKey(sheetState.transfers, prev.transfers, 'transferNo'),\n      members: mergeArrayByKey(sheetState.members, prev.members, 'id'),\n      peers: mergeArrayByKey(sheetState.peers, prev.peers, 'id'),\n      managers: mergeArrayByKey(sheetState.managers, prev.managers, 'account'),\n      memos: prev.memos || {}\n    });\n  }\n\n  // 已有 _sheetDigests：只要試算表某分頁被手動修改過（含新增、修改、刪除），一律以試算表為準！\n  var pickCol = function(colName) {\n    var shChanged = curSheetDigests[colName] !== prevDigests[colName];\n    if (shChanged) return sheetState[colName];\n    return (Array.isArray(prev[colName]) && prev[colName].length > 0 && (!sheetState[colName] || sheetState[colName].length === 0))\n      ? prev[colName]\n      : sheetState[colName];\n  };\n\n  var catChanged = curSheetDigests.categories !== prevDigests.categories;\n  var cfgChanged = curSheetDigests.config !== prevDigests.config;\n\n  return Object.assign({}, sheetState, {\n    config: cfgChanged ? sheetState.config : Object.assign({}, sheetState.config, prev.config || {}, { cloudSheetId: SHEET_ID, driveFolderId: FOLDER_ID, cloudJsonFileId: JSON_FILE_ID }),\n    categories: catChanged ? sheetState.categories : (sheetState.categories.length ? sheetState.categories : (prev.categories || [])),\n    categoryTaxExempt: catChanged ? sheetState.categoryTaxExempt : Object.assign({}, prev.categoryTaxExempt || {}, sheetState.categoryTaxExempt || {}),\n    staff: pickCol('staff'),\n    products: pickCol('products'),\n    orders: pickCol('orders'),\n    attendance: pickCol('attendance'),\n    preorders: pickCol('preorders'),\n    transfers: pickCol('transfers'),\n    members: pickCol('members'),\n    peers: pickCol('peers'),\n    managers: pickCol('managers'),\n    memos: prev.memos || {}\n  });\n}\n\n/**\n * 當網站 (含 GitHub 更新程式碼後) 發送 POST 同步時的三方安全合併：\n * 1. 保護試算表手動修改：若試算表某分頁被使用者手動改過，而網站這次並未修改該分頁，保留試算表修改！\n * 2. 防空值覆蓋鎖 (Anti-Wipe Guard)：若網站剛在 GitHub 更新或未完成雲端載入 (!clientHydrated)，絕不允許用空陣列洗掉既有資料！\n */\nfunction mergeForWebPost(incomingState, payloadMeta, ss, prevJson) {\n  var inc = incomingState || {};\n  var prev = prevJson || {};\n  var sheetState = readFullStateFromSheets(ss, prev);\n  var prevSheetDigests = prev._sheetDigests || null;\n  var curSheetDigests = computeStateDigests(sheetState);\n\n  var clientHydrated = Boolean(payloadMeta && payloadMeta.clientHydrated);\n  var allowEmptyOverwrite = Boolean(payloadMeta && payloadMeta.allowEmptyOverwrite);\n  var mutatedList = (payloadMeta && Array.isArray(payloadMeta.mutatedCollections)) ? payloadMeta.mutatedCollections : null;\n\n  var isMutatedOnWeb = function(col) {\n    if (allowEmptyOverwrite) return true;\n    if (mutatedList) return mutatedList.indexOf(col) !== -1;\n    return stableDigest(inc[col]) !== stableDigest(prev[col]);\n  };\n\n  var isEditedOnSheet = function(col) {\n    if (!prevSheetDigests) return Array.isArray(sheetState[col]) ? sheetState[col].length > 0 : false;\n    return curSheetDigests[col] !== prevSheetDigests[col];\n  };\n\n  var resolveArrayCol = function(col, keyField) {\n    var webArr = Array.isArray(inc[col]) ? inc[col] : [];\n    var shArr = Array.isArray(sheetState[col]) ? sheetState[col] : [];\n    var prevArr = Array.isArray(prev[col]) ? prev[col] : [];\n    var baseExisting = isEditedOnSheet(col) ? shArr : (shArr.length >= prevArr.length ? shArr : prevArr);\n\n    // 若客戶端主動按了雙重確認「清空重置全站資料」\n    if (allowEmptyOverwrite) return webArr;\n\n    // 防空值洗白鎖：若網頁未完成雲端載入 (!clientHydrated)，禁止把非空資料洗成空白，改為無損聯集\n    if (!clientHydrated) {\n      if (webArr.length === 0 && baseExisting.length > 0) return baseExisting;\n      return mergeArrayByKey(webArr, baseExisting, keyField);\n    }\n\n    var webMut = isMutatedOnWeb(col);\n    var shMut = isEditedOnSheet(col);\n\n    if (shMut && !webMut) {\n      return shArr;\n    }\n    if (webMut && !shMut) {\n      // 額外保護：若此模組並非使用者主動修改 (mutatedList 無此項)，且 webArr 為空但既有資料非空，保留既有資料\n      if (mutatedList && mutatedList.indexOf(col) === -1 && webArr.length === 0 && baseExisting.length > 0) {\n        return baseExisting;\n      }\n      return webArr;\n    }\n    if (webMut && shMut) {\n      return mergeArrayByKey(webArr, shArr, keyField);\n    }\n    return webArr.length > 0 ? webArr : baseExisting;\n  };\n\n  // 處理分類與免稅規則\n  var finalCategories = inc.categories || [];\n  var finalTaxExempt = inc.categoryTaxExempt || {};\n  if (!allowEmptyOverwrite) {\n    if (isEditedOnSheet('categories') && !isMutatedOnWeb('categories')) {\n      finalCategories = sheetState.categories;\n      finalTaxExempt = sheetState.categoryTaxExempt;\n    } else if (!clientHydrated && finalCategories.length === 0 && sheetState.categories.length > 0) {\n      finalCategories = sheetState.categories;\n      finalTaxExempt = sheetState.categoryTaxExempt;\n    }\n  }\n\n  // 處理系統設定\n  var finalConfig = Object.assign(\n    {},\n    sheetState.config || {},\n    prev.config || {},\n    inc.config || {}\n  );\n  if (isEditedOnSheet('config') && !isMutatedOnWeb('config')) {\n    finalConfig.systemName = sheetState.config.systemName;\n    finalConfig.storeName = sheetState.config.storeName;\n    finalConfig.taxId = sheetState.config.taxId;\n    finalConfig.announcement = sheetState.config.announcement;\n    finalConfig.receiptFooter = sheetState.config.receiptFooter;\n  }\n\n  // 處理一般管理員帳號密碼（支援新增多位一般管理員、老闆初始密碼 Chu610221 可修改、以及試算表與網頁雙向同步）\n  var finalManagers = resolveArrayCol('managers', 'account');\n\n  return {\n    config: finalConfig,\n    categories: finalCategories,\n    categoryTaxExempt: finalTaxExempt,\n    userCustomizedCategories: true,\n    purgedLegacyPokemonYugioh: true,\n    fixedPipiToys25508846Locked: true,\n    specialSales25508846Applied: true,\n    bossInitChu610221Set: true,\n    staff: resolveArrayCol('staff', 'email'),\n    products: resolveArrayCol('products', 'code'),\n    orders: resolveArrayCol('orders', 'orderNo'),\n    attendance: resolveArrayCol('attendance', 'id'),\n    preorders: resolveArrayCol('preorders', 'preorderNo'),\n    transfers: resolveArrayCol('transfers', 'transferNo'),\n    members: resolveArrayCol('members', 'id'),\n    peers: resolveArrayCol('peers', 'id'),\n    managers: finalManagers,\n    memos: Object.assign({}, prev.memos || {}, inc.memos || {})\n  };\n}\n\n/* ========================= 寫入 Google Sheet 9 大分頁與雲端 JSON ========================= */\n\nfunction writeSheetRows(ss, tabName, headers, rows) {\n  if (!ss || typeof ss.getSheetByName !== 'function') {\n    return initAndTestCloudSync();\n  }\n  var sh = ss.getSheetByName(tabName);\n  if (!sh) {\n    sh = ss.insertSheet(tabName);\n  }\n  sh.clearContents();\n  var safeRows = (rows && rows.length > 0)\n    ? rows.map(function(r) {\n        return headers.map(function(_, idx) {\n          return (r[idx] !== undefined && r[idx] !== null) ? r[idx] : '';\n        });\n      })\n    : [];\n  var data = [headers].concat(safeRows);\n  sh.getRange(1, 1, data.length, headers.length).setValues(data);\n  return sh;\n}\n\nfunction writeAllTabsAndJson(ss, state) {\n  var safeState = state || {};\n  var now = new Date().toLocaleString('zh-TW', { hour12: false });\n\n  // 確保固定銷售員 PIPI TOY’S (25508846) 永遠存在且密碼鎖定\n  var rawStaff = Array.isArray(safeState.staff) ? safeState.staff : [];\n  var otherStaff = rawStaff.filter(function(s) { return s && s.email !== '25508846' && !s.isFixedAccount; });\n  safeState.staff = [{\n    email: '25508846',\n    name: \"PIPI TOY’S\",\n    role: '一般銷售員',\n    status: '永久啟用 (不可刪除・密碼不可修改)',\n    pin: '25508846',\n    mustChangePwd: false,\n    isFixedAccount: true\n  }].concat(otherStaff);\n\n  // 確保一般管理員帳號存在\n  var defaultMgrs = [\n    { account: 'Chu,Tsung-Shang', name: '朱宗上', title: '老闆 (一般管理員)', pin: 'Chu610221', mustChangePwd: false },\n    { account: 'Lin,Ya-Ting', name: '林雅婷', title: '老闆娘 (一般管理員)', pin: '0000', mustChangePwd: true }\n  ];\n  if (!Array.isArray(safeState.managers)) safeState.managers = [];\n  defaultMgrs.forEach(function(dm) {\n    if (!safeState.managers.some(function(m) { return m && m.account === dm.account; })) {\n      safeState.managers.push(dm);\n    }\n  });\n\n  if (!safeState.config) safeState.config = {};\n  safeState.config.lastCloudSync = now;\n  safeState.config.driveFolderId = FOLDER_ID;\n  safeState.config.cloudSheetId = SHEET_ID;\n  safeState.config.cloudJsonFileId = JSON_FILE_ID;\n\n  // 分頁 1：1_員工帳號密碼\n  var staffRows = safeState.staff.map(function(s, i) {\n    var isFixed = s.email === '25508846' || Boolean(s.isFixedAccount);\n    return [\n      isFixed ? 'STF-FIXED' : ('STF-' + String(i + 1).padStart(3, '0')),\n      isFixed ? '25508846' : (s.email || ''),\n      isFixed ? \"PIPI TOY’S\" : (s.name || s.email || ''),\n      isFixed ? '普通銷售員 (永久固定帳號)' : (s.role || '普通銷售員'),\n      isFixed ? '25508846' : String(s.pin || '0000'),\n      isFixed ? 'FALSE' : ((!isCompliantPassword8Plus(s.pin || '0000') || Boolean(s.mustChangePwd)) ? 'TRUE' : 'FALSE'),\n      isFixed ? '永久啟用 (不可刪除・密碼不可修改)' : (s.status || '啟用'),\n      s.createdAt || now,\n      now\n    ];\n  });\n  var stfSh = ss.getSheetByName('1_員工帳號密碼') || ss.insertSheet('1_員工帳號密碼');\n  stfSh.getRange(1, 5, Math.max(2, staffRows.length + 2), 1).setNumberFormat('@');\n  writeSheetRows(\n    ss,\n    '1_員工帳號密碼',\n    ['員工編號 (ID)', '員工登入帳號', '員工姓名', '職稱', '登入密碼 (8字以上含大小寫英數/初始0000)', '需強制改密碼 (mustChangePwd)', '狀態', '建立時間', '最後更新時間'],\n    staffRows\n  );\n  stfSh.getRange(2, 5, Math.max(1, staffRows.length), 1).setNumberFormat('@');\n\n  // 分頁 2：2_貨物資料與庫存\n  var prodSh = writeSheetRows(\n    ss,\n    '2_貨物資料與庫存',\n    ['商品條碼 (8位數字)', '商品名稱', '分類', '單位', '進貨價 ($)', '市場價 ($)', '售價 ($)', '目前庫存數量', '安全庫存警示量', '最後異動時間', '商品狀態', '預購到貨日期', '新商品出的日期'],\n    (safeState.products || []).map(function(p) {\n      return [\n        /^\\d+$/.test(String(p.code || '')) ? Number(p.code) : (p.code || ''),\n        p.name || '',\n        p.category || '未分類',\n        p.unit || '件',\n        Number(p.cost) || 0,\n        Number(p.marketPrice !== undefined ? p.marketPrice : p.price) || 0,\n        Number(p.price) || 0,\n        Number(p.stock) || 0,\n        10,\n        now,\n        p.isPreorder ? '預購商品' : '不是預購商品',\n        p.arrivalDate || '',\n        p.releaseDate || ''\n      ];\n    })\n  );\n  if (prodSh) {\n    prodSh.setColumnWidth(1, 115);\n    prodSh.setColumnWidth(2, 150);\n    prodSh.setColumnWidth(3, 110);\n    prodSh.setColumnWidth(4, 70);\n    prodSh.setColumnWidth(5, 95);\n    prodSh.setColumnWidth(6, 95);\n    prodSh.setColumnWidth(7, 95);\n    prodSh.setColumnWidth(8, 110);\n    prodSh.setColumnWidth(9, 115);\n    prodSh.setColumnWidth(10, 155);\n    if (prodSh.getLastRow() >= 2) {\n      prodSh.getRange(2, 1, prodSh.getLastRow() - 1, 1).setNumberFormat('00000000');\n    }\n  }\n\n  // 分頁 3：3_每日銷售明細\n  writeSheetRows(\n    ss,\n    '3_每日銷售明細',\n    ['交易單號', '交易日期時間', '收銀員帳號', '收銀員姓名', '客戶/會員名稱', '付款方式', '商品明細摘要', '商品小計 ($)', '折扣金額 ($)', '發票稅開關 (ON/OFF)', '5%發票稅額 ($)', '實收總額 ($)', '商品總進貨成本 ($)', '單筆毛利 ($)', '扣除發票稅後淨利 ($)', '狀態'],\n    (safeState.orders || []).map(function(o) {\n      var taxAmt = (typeof o.invoiceTax === 'number') ? o.invoiceTax : (typeof o.taxIncluded === 'number' ? o.taxIncluded : 0);\n      var taxOn = (o.invoiceTaxEnabled !== undefined) ? o.invoiceTaxEnabled : (taxAmt > 0);\n      var totalVal = Number(o.total) || 0;\n      var costVal = Number(o.totalCost) || 0;\n      var grossVal = totalVal - costVal;\n      var netVal = grossVal - taxAmt;\n      return [\n        o.orderNo || '',\n        o.time || '',\n        o.cashier || 'tw202501tw@gmail.com',\n        o.cashier || '管理員',\n        o.memberName || '一般散客',\n        o.payMethod || '現金',\n        (o.items || []).map(function(x) { return x.name + '($' + x.price + ')x' + x.qty; }).join('; '),\n        Number(o.subtotal) || totalVal,\n        Number(o.discount) || 0,\n        taxOn ? 'ON' : 'OFF',\n        taxAmt,\n        totalVal,\n        costVal,\n        grossVal,\n        netVal,\n        o.status || '已完成'\n      ];\n    })\n  );\n\n  // 分頁 4：4_員工打卡紀錄\n  writeSheetRows(\n    ss,\n    '4_員工打卡紀錄',\n    ['打卡紀錄編號', '日期', '時間 (上班~下班)', '員工帳號', '班別', '累積工時 (小時)', '打卡狀態', '備註說明'],\n    (safeState.attendance || []).map(function(a) {\n      return [\n        a.id || '',\n        a.date || '',\n        (a.clockIn || '') + ' ~ ' + (a.clockOut || '上班值勤中'),\n        a.account || '',\n        a.shift || '正常班',\n        Number(a.hours) || 0,\n        a.clockOut ? '已下班退勤' : '上班值勤中',\n        a.note || ''\n      ];\n    })\n  );\n\n  // 分頁 5：5_預購商品紀錄\n  writeSheetRows(\n    ss,\n    '5_預購商品紀錄',\n    ['預購單號', '建立時間', '預購客人姓名', '聯絡電話', '預購商品名稱', '分類', '數量', '預估進貨價 ($)', '市場價 ($)', '預購售價 ($)', '商品總價 ($)', '已收訂金 ($)', '訂金付款方式', '待補尾款 ($)', '預計到貨日', '取貨狀態', '尾款結清時間', '經手員工', '備註'],\n    (safeState.preorders || []).map(function(p) {\n      return [\n        p.preorderNo || '',\n        p.createdAt || '',\n        p.customerName || '',\n        p.phone || '',\n        p.itemName || '',\n        p.category || '未分類',\n        Number(p.qty) || 1,\n        Number(p.unitCost) || 0,\n        Number(p.marketPrice !== undefined ? p.marketPrice : p.unitPrice) || 0,\n        Number(p.unitPrice) || 0,\n        Number(p.totalPrice) || 0,\n        Number(p.depositPaid) || 0,\n        p.payMethod || '現金',\n        Number(p.balanceDue) || 0,\n        p.arrivalDate || '待定',\n        p.status || '待取貨',\n        p.completedAt || '',\n        p.handler || '',\n        p.note || ''\n      ];\n    })\n  );\n\n  // 分頁 6：6_同行調貨紀錄\n  writeSheetRows(\n    ss,\n    '6_同行調貨紀錄',\n    ['調貨單號', '日期時間', '調貨類型', '同行店名', '商品代碼 (SKU)', '商品名稱', '數量', '進貨價 ($)', '同行調貨單價 ($)', '市場/零售價 ($)', '調貨總金額 ($)', '結算狀態', '經手人', '備註'],\n    (safeState.transfers || []).map(function(t) {\n      return [\n        t.transferNo || '',\n        t.time || '',\n        t.direction === 'in' ? '從同行調入' : '調出給同行',\n        t.peerName || '',\n        t.prodCode || t.sku || '',\n        t.prodName || t.productName || '',\n        Number(t.qty) || 1,\n        Number(t.unitCost || t.unitPrice) || 0,\n        Number(t.unitPrice || t.peerUnitPrice) || 0,\n        Number(t.retailPrice || t.unitPrice) || 0,\n        Number(t.total || t.totalAmount) || 0,\n        t.settled ? '已結清' : '未結清',\n        '管理員/員工',\n        t.note || ''\n      ];\n    })\n  );\n\n  // 分頁 7：7_會員與同行名冊\n  var crmRows = (safeState.members || []).map(function(m) {\n    return [m.id || '', m.name || '', m.tier || '一般會員', m.phone || '', '', Number(m.spent) || 0, Number(m.points) || 0, '門市會員'];\n  }).concat((safeState.peers || []).map(function(p) {\n    return [p.id || '', p.name || '', '合作同行', p.phone || '', p.contact || '', 0, 0, p.note || '同行店家'];\n  }));\n  writeSheetRows(\n    ss,\n    '7_會員與同行名冊',\n    ['編號', '名稱/店名', '身份類別 (一般會員/VIP會員/合作同行)', '聯絡電話', '聯絡人/LINE', '累積消費或調貨額 ($)', '目前點數', '備註'],\n    crmRows\n  );\n\n  // 分頁 8：8_系統設定\n  var cfg = safeState.config || {};\n  writeSheetRows(\n    ss,\n    '8_系統設定',\n    ['設定項目代碼', '設定項目名稱', '目前設定值', '說明'],\n    [\n      ['systemName', '結帳系統名稱', cfg.systemName || 'PIPI結帳系統', '可直接修改此格並同步至網站標題'],\n      ['storeName', '店鋪名稱', cfg.storeName || 'PIPI 旗艦零售門市', '可直接修改此格並同步至雙聯收據表頭'],\n      ['taxId', '統編與電話', cfg.taxId || '統編 48676299 / 02-2550-8846', '可直接修改此格並同步至雙聯收據'],\n      ['announcement', '系統跑馬燈公告', cfg.announcement || '', '可直接修改頂部公告文字'],\n      ['receiptFooter', '收據底部感謝詞', cfg.receiptFooter || '', '可直接修改雙聯明細單頁尾文字'],\n      ['taxRate', '發票稅率 (%)', '5', '開啟發票稅時自動計算 5% 營業稅並從每日淨利扣除'],\n      ['parkingFee', '每月公司停車場固定費用 ($)', '5500', '每月淨利潤固定扣除 $5,500 停車場費用'],\n      ['categories', '自訂商品分類與免稅規則', (safeState.categories || []).map(function(c) { return c + ((safeState.categoryTaxExempt && safeState.categoryTaxExempt[c]) ? '(開啟發票稅:否)' : '(開啟發票稅:是)'); }).join(', ') || '尚未新增分類', '可直接修改分類名稱與(開啟發票稅:是/否)'],\n      ['lastCloudSync', '最後雲端同步時間', now, '試算表與網站雙向即時同步']\n    ]\n  );\n\n  // 分頁 9：9_一般管理員帳號密碼\n  var mgrSh = ss.getSheetByName('9_一般管理員帳號密碼') || ss.insertSheet('9_一般管理員帳號密碼');\n  mgrSh.getRange(1, 5, Math.max(3, safeState.managers.length + 2), 1).setNumberFormat('@');\n  var managerSheetRows = safeState.managers.map(function(m, i) {\n    var isBoss = (m.account === 'Chu,Tsung-Shang');\n    var pinStr = String(m.pin || (isBoss ? 'Chu610221' : '0000'));\n    var mustChg = !isCompliantPassword8Plus(pinStr) ? true : Boolean(m.mustChangePwd);\n    return [\n      'MGR-' + String(i + 1).padStart(2, '0'),\n      m.account,\n      m.name,\n      m.title || '一般管理員',\n      pinStr,\n      mustChg ? 'TRUE' : 'FALSE',\n      mustChg ? '啟用 (初始密碼0000，首次登入強制修改為≥8位英數密碼)' : (isBoss ? '啟用 (老闆初始Chu610221・可修改並自動同步)' : '啟用 (已設定≥8位專屬密碼並自動同步)'),\n      m.createdAt || now,\n      now\n    ];\n  });\n  writeSheetRows(\n    ss,\n    '9_一般管理員帳號密碼',\n    ['管理員編號 (ID)', '一般管理員登入帳號', '管理員姓名', '職稱', '登入密碼 (初始0000 / 修改後自動變更)', '需強制改密碼 (mustChangePwd)', '狀態', '建立時間', '最後更新時間'],\n    managerSheetRows\n  );\n  mgrSh.getRange(2, 5, Math.max(1, managerSheetRows.length), 1).setNumberFormat('@');\n\n  // 重新讀取寫入後的試算表計算最新快照指紋，存入雲端 JSON 作為下次雙向比對基準\n  var writtenSheetState = readFullStateFromSheets(ss, safeState);\n  safeState._sheetDigests = computeStateDigests(writtenSheetState);\n  writeCloudJsonState(safeState);\n\n  return { syncedAt: now, state: safeState };\n}\n\n/* ========================= Web App API 端點 (doPost / doGet) ========================= */\n\nfunction doPost(e) {\n  var lock = LockService.getScriptLock();\n  lock.tryLock(15000);\n  try {\n    if (!e || !e.postData || !e.postData.contents) {\n      var initRes = initAndTestCloudSync();\n      return ContentService\n        .createTextOutput(JSON.stringify({ ok: true, schemaVersion: SCHEMA_VERSION, syncedAt: initRes.syncedAt, state: initRes.state }))\n        .setMimeType(ContentService.MimeType.JSON);\n    }\n    var payload = JSON.parse(e.postData.contents);\n    var ss = SpreadsheetApp.openById(SHEET_ID);\n    var prevJson = readCloudJsonState();\n    var merged = mergeForWebPost(payload.state || {}, payload, ss, prevJson);\n    var res = writeAllTabsAndJson(ss, merged);\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: true, schemaVersion: SCHEMA_VERSION, syncedAt: res.syncedAt, state: res.state }))\n      .setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))\n      .setMimeType(ContentService.MimeType.JSON);\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction doGet(e) {\n  var lock = LockService.getScriptLock();\n  lock.tryLock(10000);\n  try {\n    var ss = SpreadsheetApp.openById(SHEET_ID);\n    var prevJson = readCloudJsonState();\n    var sheetState = readFullStateFromSheets(ss, prevJson);\n    var merged = mergeForManualExec(sheetState, prevJson);\n\n    // 若偵測到使用者剛在 Google 試算表直接修改過任何分頁，自動回存至雲端 JSON 並回傳最新狀態給網站\n    var prevDigests = prevJson._sheetDigests || null;\n    var curDigests = computeStateDigests(sheetState);\n    if (!prevDigests || stableDigest(curDigests) !== stableDigest(prevDigests)) {\n      merged._sheetDigests = curDigests;\n      writeCloudJsonState(merged);\n    }\n\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: true, schemaVersion: SCHEMA_VERSION, state: merged }))\n      .setMimeType(ContentService.MimeType.JSON);\n  } catch (err) {\n    return ContentService\n      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))\n      .setMimeType(ContentService.MimeType.JSON);\n  } finally {\n    lock.releaseLock();\n  }\n}";
                 copyTextSafe(gasSnippet);
                 showToast('⚡ 已複製完整雙向防丟失版 Code.gs！請貼到 Google 試算表的 Apps Script 中並建立新版本部署');
             });
