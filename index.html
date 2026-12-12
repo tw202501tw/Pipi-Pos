@@ -24,14 +24,57 @@
             -webkit-ime-mode: disabled !important;
         }
         @media print {
-            body * { visibility: hidden; }
-            #receipt-modal, #receipt-modal * { visibility: visible; }
+            html, body {
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+                background: white !important;
+            }
+            body > *:not(#receipt-modal) {
+                display: none !important;
+            }
             #receipt-modal {
-                position: absolute;
-                inset: 0;
+                position: static !important;
+                inset: auto !important;
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+                max-height: none !important;
+                overflow: visible !important;
                 background: white !important;
                 padding: 0 !important;
+                margin: 0 !important;
+            }
+            #receipt-modal > div {
+                position: static !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                max-height: none !important;
+                overflow: visible !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            #dual-receipt-printable-area {
                 display: block !important;
+                overflow: visible !important;
+            }
+            #dual-receipt-printable-area > div {
+                margin-bottom: 16px !important;
+                overflow: visible !important;
+                page-break-inside: auto !important;
+                break-inside: auto !important;
+            }
+            #receipt-items-container,
+            #receipt-items-container-2 {
+                max-height: none !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            .receipt-item-row {
+                break-inside: avoid;
+                page-break-inside: avoid;
             }
             .no-print { display: none !important; }
         }
@@ -340,7 +383,7 @@
             <!-- Excel Batch Upload Box -->
             <div class="bg-indigo-50/60 p-4 rounded-2xl border border-indigo-200 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="text-xs sm:text-sm font-bold text-indigo-950">📤 Excel 批量進貨上傳（支援：品號、名稱、分類、進貨價、市場價、售價、進貨數量）</div>
+                    <div class="text-xs sm:text-sm font-bold text-indigo-950">📤 Excel 批量進貨上傳（支援：品號、名稱、分類、單位、進貨價、市場價、售價、進貨數量）</div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button id="download-excel-template-btn" type="button" class="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 rounded-xl text-xs font-bold transition">
                             📄 下載進貨範例 Excel (.xlsx)
@@ -359,6 +402,7 @@
                                 <th class="py-2 px-3 border-r border-slate-200">品號/條碼</th>
                                 <th class="py-2 px-3 border-r border-slate-200">商品名稱</th>
                                 <th class="py-2 px-3 border-r border-slate-200">分類</th>
+                                <th class="py-2 px-3 border-r border-slate-200 text-center">單位</th>
                                 <th class="py-2 px-3 border-r border-slate-200 text-right">進貨價</th>
                                 <th class="py-2 px-3 border-r border-slate-200 text-right">市場價</th>
                                 <th class="py-2 px-3 border-r border-slate-200 text-right">售價</th>
@@ -370,6 +414,7 @@
                                 <td class="py-1.5 px-3 border-r border-slate-200">47100001</td>
                                 <td class="py-1.5 px-3 border-r border-slate-200 font-sans w-[150px]">範例商品 A</td>
                                 <td class="py-1.5 px-3 border-r border-slate-200 font-sans">自訂分類名稱</td>
+                                <td class="py-1.5 px-3 border-r border-slate-200 font-sans text-center">包</td>
                                 <td class="py-1.5 px-3 border-r border-slate-200 text-right">35</td>
                                 <td class="py-1.5 px-3 border-r border-slate-200 text-right">60</td>
                                 <td class="py-1.5 px-3 border-r border-slate-200 text-right font-bold text-blue-600">50</td>
@@ -422,7 +467,8 @@
                                 <th class="py-3 px-4">條碼 / 品號</th>
                                 <th class="py-3 px-4">狀態 / 日期</th>
                                 <th class="py-3 px-4">商品名稱</th>
-                                <th class="py-3 px-4">分類 / 單位</th>
+                                <th class="py-3 px-4">分類</th>
+                                <th class="py-3 px-4 text-center">單位</th>
                                 <th class="py-3 px-4 text-right">進貨價</th>
                                 <th class="py-3 px-4 text-right">市場價</th>
                                 <th class="py-3 px-4 text-right">售價</th>
@@ -1278,7 +1324,7 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-700 mb-1">預購數量 *</label>
+                    <label class="block font-semibold text-slate-700 mb-1">預購數量 (<span id="pre-qty-unit-label" class="text-purple-700 font-bold">件</span>) *</label>
                     <input id="pre-item-qty" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono outline-none">
                 </div>
                 <div>
@@ -2058,9 +2104,9 @@
                     <div>
                         <div class="flex items-center justify-between gap-1 mb-2">
                             <span class="text-2xl">${prod.icon || '🃏'}</span>
-                            <span class="text-[11px] font-mono px-2 py-0.5 rounded ${prod.isPreorder ? 'bg-purple-100 text-purple-700 font-bold' : (lowStock ? 'bg-rose-50 text-rose-600 font-bold' : 'bg-slate-100 text-slate-500')}">${prod.isPreorder ? '🎁 預購商品' : `庫存 ${prod.stock} ${prod.unit || '件'}`}</span>
+                            <span class="text-[11px] font-mono px-2 py-0.5 rounded ${prod.isPreorder ? 'bg-purple-100 text-purple-700 font-bold' : (lowStock ? 'bg-rose-50 text-rose-600 font-bold' : 'bg-slate-100 text-slate-500')}">${prod.isPreorder ? `🎁 預購 (${prod.unit || '件'})` : `庫存 ${prod.stock} ${prod.unit || '件'}`}</span>
                         </div>
-                        <div class="text-[11px] text-slate-400 font-mono">#${prod.code} · ${prod.category}</div>
+                        <div class="text-[11px] text-slate-400 font-mono">#${prod.code} · ${prod.category} · 單位:${prod.unit || '件'}</div>
                         <h4 class="font-bold text-slate-800 text-sm mt-0.5 line-clamp-2">${prod.name}</h4>
                         <div class="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] font-mono">
                             <span class="text-slate-400">進貨 $${prod.cost}</span>
@@ -2070,7 +2116,7 @@
                     <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
                         <div>
                             <span class="text-[10px] text-slate-400 block leading-none">售價</span>
-                            <span class="text-base font-extrabold text-blue-600">NT$ ${prod.price}</span>
+                            <span class="text-base font-extrabold text-blue-600">NT$ ${prod.price}</span><span class="text-xs font-semibold text-slate-500 ml-0.5">/ ${prod.unit || '件'}</span>
                         </div>
                         <span class="text-xs bg-blue-50 text-blue-600 font-bold px-2.5 py-1 rounded-lg">＋ 入單</span>
                     </div>
@@ -2133,6 +2179,7 @@
                     id: prod.id,
                     code: prod.code,
                     name: prod.name,
+                    unit: prod.unit || '件',
                     origPrice: prod.price,
                     marketPrice: prod.marketPrice !== undefined ? prod.marketPrice : prod.price,
                     price: unitPrice,
@@ -2185,13 +2232,14 @@
                             <div class="flex-1 min-w-0">
                                 <div class="font-bold text-slate-800 truncate flex items-center gap-1">
                                     <span>${item.name}</span>
+                                    <span class="bg-indigo-50 text-indigo-700 text-[10px] px-1.5 py-0.5 rounded font-bold">${item.unit || '件'}</span>
                                     ${item.isCustomPrice ? '<span class="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.5 rounded font-bold">已改當時金額</span>' : ''}
                                 </div>
-                                <div class="text-[11px] text-slate-400 font-mono">原售價 $${item.origPrice} ｜ 市場價 $${item.marketPrice}</div>
+                                <div class="text-[11px] text-slate-400 font-mono">原售價 $${item.origPrice}/${item.unit || '件'} ｜ 市場價 $${item.marketPrice}/${item.unit || '件'}</div>
                             </div>
                             <div class="flex items-center gap-1">
                                 <button type="button" data-act="dec" data-line="${item.lineId}" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>
-                                <span class="w-6 text-center font-bold">${item.qty}</span>
+                                <span class="min-w-8 px-1 text-center font-bold">${item.qty} <span class="text-[10px] text-slate-500 font-semibold">${item.unit || '件'}</span></span>
                                 <button type="button" data-act="inc" data-line="${item.lineId}" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">+</button>
                                 ${item.qty > 1 ? `<button type="button" data-act="split" data-line="${item.lineId}" class="px-1.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold">✂️拆單改價</button>` : ''}
                                 <button type="button" data-act="del" data-line="${item.lineId}" class="text-rose-400 hover:text-rose-600 pl-1 font-bold">✕</button>
@@ -2276,7 +2324,7 @@
             const prod = appState.products.find(p => p.id === prodId);
             if (!prod) return;
             if (getTotalCartQtyForProduct(prodId) + 1 > prod.stock) {
-                showToast(`【${prod.name}】庫存不足 (剩餘 ${prod.stock} 件)`, 'error');
+                showToast(`【${prod.name}】庫存不足 (剩餘 ${prod.stock} ${prod.unit || '件'})`, 'error');
                 return;
             }
             const existing = currentCart.find(i => i.id === prodId && (i.customPrice === undefined || i.customPrice === prod.price) && i.customLineTotal === undefined);
@@ -2305,7 +2353,7 @@
             const prod = appState.products.find(p => p.id === entry.id);
             if (action === 'inc') {
                 if (prod && getTotalCartQtyForProduct(entry.id) + 1 > prod.stock) {
-                    showToast(`已達庫存上限 (${prod.stock} 件)`, 'error');
+                    showToast(`已達庫存上限 (${prod.stock} ${prod.unit || '件'})`, 'error');
                     return;
                 }
                 entry.qty += 1;
@@ -2400,7 +2448,7 @@
             });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-400 text-xs">目前尚無商品資料，請點擊右上角「＋ 新增商品品項」或使用上方 Excel 匯入。</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="11" class="py-10 text-center text-slate-400 text-xs">目前尚無商品資料，請點擊右上角「＋ 新增商品品項」或使用上方 Excel 匯入。</td></tr>`;
                 return;
             }
 
@@ -2418,7 +2466,8 @@
                     <td class="py-3 px-4 font-mono text-xs text-slate-600">#${p.code}</td>
                     <td class="py-3 px-4">${statusBadge}</td>
                     <td class="py-3 px-4 font-bold text-slate-900">${isPre ? '🎁' : (p.icon || '🃏')} ${p.name}</td>
-                    <td class="py-3 px-4"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs">${p.category}</span> <span class="text-xs text-slate-500 font-semibold">(${p.unit || '件'})</span></td>
+                    <td class="py-3 px-4"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs">${p.category}</span></td>
+                    <td class="py-3 px-4 text-center"><span class="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded text-xs font-bold">${p.unit || '件'}</span></td>
                     <td class="py-3 px-4 text-right font-mono text-slate-600">${isPre ? '-' : `NT$ ${p.cost}`}</td>
                     <td class="py-3 px-4 text-right font-mono text-amber-700">${isPre ? '-' : `NT$ ${mkt}`}</td>
                     <td class="py-3 px-4 text-right font-mono font-bold text-blue-600">${isPre ? '-' : `NT$ ${p.price}`}</td>
@@ -2498,14 +2547,16 @@
 
             filtered.forEach(p => {
                 const mkt = p.marketPrice !== undefined ? p.marketPrice : p.unitPrice;
+                const matchedProd = (appState.products || []).find(x => x.id === p.productId || x.name === p.itemName);
+                const preUnit = p.unit || (matchedProd ? matchedProd.unit : '') || '件';
                 const badgeCls = p.status === '已取貨完成' ? 'bg-emerald-100 text-emerald-700' : p.status === '已取消' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800';
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50 transition';
                 tr.innerHTML = `
                     <td class="py-3 px-4 font-mono"><div class="font-bold text-slate-900">${p.preorderNo}</div><div class="text-[11px] text-slate-400">${p.createdAt}</div></td>
                     <td class="py-3 px-4"><div class="font-bold text-slate-900">${p.customerName}</div><div class="text-[11px] font-mono text-slate-500">${p.phone}</div></td>
-                    <td class="py-3 px-4"><div class="font-bold text-slate-800">${p.itemName}</div><span class="bg-purple-50 text-purple-700 px-2 py-0.5 rounded text-[10px] font-semibold">${p.category}</span></td>
-                    <td class="py-3 px-4 text-center font-mono font-bold">${p.qty}</td>
+                    <td class="py-3 px-4"><div class="font-bold text-slate-800">${p.itemName}</div><div class="flex flex-wrap items-center gap-1 mt-0.5"><span class="bg-purple-50 text-purple-700 px-2 py-0.5 rounded text-[10px] font-semibold">${p.category}</span><span class="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded text-[10px] font-bold">單位: ${preUnit}</span></div></td>
+                    <td class="py-3 px-4 text-center font-mono font-bold">${p.qty} <span class="text-[11px] text-indigo-700 font-semibold">${preUnit}</span></td>
                     <td class="py-3 px-4 text-right font-mono"><span class="text-amber-600 line-through text-[11px]">$${mkt}</span> <span class="font-bold text-slate-900">$${p.unitPrice}</span></td>
                     <td class="py-3 px-4 text-right font-mono font-bold">NT$ ${Number(p.totalPrice || 0).toLocaleString()}</td>
                     <td class="py-3 px-4 text-right font-mono font-bold text-emerald-600">NT$ ${Number(p.depositPaid || 0).toLocaleString()}</td>
@@ -2538,7 +2589,7 @@
                             paymentFee: 0,
                             invoiceTax: 0,
                             total: pre.depositPaid,
-                            items: [{ name: `[預購] ${pre.itemName} (總價$${pre.totalPrice}/尾款$${pre.balanceDue})`, price: pre.unitPrice, qty: pre.qty, lineTotal: pre.totalPrice }]
+                            items: [{ id: pre.productId || 'PRE', name: `[預購] ${pre.itemName} (總價$${pre.totalPrice}/尾款$${pre.balanceDue})`, unit: pre.unit || '件', price: pre.unitPrice, qty: pre.qty, lineTotal: pre.totalPrice }]
                         });
                     } else if (act === 'pickup') {
                         pre.status = '已取貨完成';
@@ -2566,7 +2617,7 @@
                             grossProfit,
                             profit: grossProfit - taxAmt,
                             status: '已完成',
-                            items: [{ id: 'PRE', code: pre.preorderNo, name: `[預購取貨] ${pre.itemName}`, price: pre.unitPrice, cost: pre.unitCost || 0, qty: pre.qty, lineTotal: pre.totalPrice }]
+                            items: [{ id: pre.productId || 'PRE', code: pre.preorderNo, name: `[預購取貨] ${pre.itemName}`, unit: pre.unit || '件', price: pre.unitPrice, cost: pre.unitCost || 0, qty: pre.qty, lineTotal: pre.totalPrice }]
                         };
                         appState.orders.unshift(orderObj);
                         saveState();
@@ -3505,12 +3556,19 @@
             const copy2Badge = document.getElementById('receipt-copy2-badge');
             let metaText = '', itemsHtml = '', totalsHtml = '';
 
+            const resolveItemUnit = (it) => {
+                if (it && it.unit) return it.unit;
+                const matched = (appState.products || []).find(p => (it.id && p.id === it.id) || (it.code && p.code === it.code) || (it.name && p.name === it.name));
+                return (matched && matched.unit) ? matched.unit : '件';
+            };
+
             if (isTransfer) {
                 const isIn = doc.direction === 'in';
+                const trfUnit = doc.unit || ((appState.products || []).find(p => p.code === doc.prodCode)?.unit) || '件';
                 docBadge.textContent = `🤝 同行調貨明細單 (${isIn ? '向同行調入' : '調出給同行'})`;
                 copy2Badge.textContent = '第二聯：同行收執聯 (交予配合同行)';
                 metaText = `調貨單號：${doc.transferNo} ｜ 時間：${doc.time}`;
-                itemsHtml = `<div class="flex justify-between font-semibold"><span>#${doc.prodCode} ${doc.prodName} x ${doc.qty}</span><span class="font-mono">NT$ ${Number(doc.total || 0).toLocaleString()}</span></div>`;
+                itemsHtml = `<div class="receipt-item-row flex justify-between gap-2 font-semibold"><span>#${doc.prodCode} ${doc.prodName} x ${doc.qty} ${trfUnit}</span><span class="font-mono shrink-0">NT$ ${Number(doc.total || 0).toLocaleString()}</span></div>`;
                 totalsHtml = `
                     <div class="flex justify-between text-slate-600"><span>配合同行</span><span class="font-bold">${doc.peerName}</span></div>
                     <div class="flex justify-between font-extrabold text-sm pt-1 border-t border-slate-200"><span>調貨總計</span><span class="text-blue-600">NT$ ${Number(doc.total || 0).toLocaleString()}</span></div>
@@ -3520,7 +3578,10 @@
                 docBadge.textContent = '🛒 一般客人買賣明細單';
                 copy2Badge.textContent = '第二聯：客人收執聯 (交予客人)';
                 metaText = `單號：${doc.orderNo} ｜ 時間：${doc.time}`;
-                itemsHtml = (doc.items || []).map(i => `<div class="flex justify-between"><span>${i.name} x ${i.qty}</span><span class="font-mono font-semibold">NT$ ${Number(i.lineTotal !== undefined ? i.lineTotal : i.price * i.qty).toLocaleString()}</span></div>`).join('');
+                itemsHtml = (doc.items || []).map(i => {
+                    const u = resolveItemUnit(i);
+                    return `<div class="receipt-item-row flex justify-between gap-2"><span>${i.name} x ${i.qty} ${u}</span><span class="font-mono font-semibold shrink-0">NT$ ${Number(i.lineTotal !== undefined ? i.lineTotal : i.price * i.qty).toLocaleString()}</span></div>`;
+                }).join('');
                 const taxAmt = Number(doc.invoiceTax || 0);
                 totalsHtml = `
                     <div class="flex justify-between text-slate-500"><span>商品小計</span><span>NT$ ${Number(doc.subtotal || 0).toLocaleString()}</span></div>
@@ -3549,7 +3610,7 @@
             if (!lastReceiptPayload) return;
             const docNo = lastReceiptPayload.transferNo || lastReceiptPayload.orderNo || 'RECEIPT';
             const area = document.getElementById('dual-receipt-printable-area').innerHTML;
-            const out = `<!DOCTYPE html><html lang="zh-TW"><head><meta charset="UTF-8"><title>雙聯明細單_${docNo}</title><script src="https://cdn.tailwindcss.com/3.4.17"><\/script></head><body class="p-6 bg-slate-50"><div class="max-w-3xl mx-auto bg-white p-6 rounded-2xl border border-slate-300"><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${area}</div></div></body></html>`;
+            const out = `<!DOCTYPE html><html lang="zh-TW"><head><meta charset="UTF-8"><title>雙聯明細單_${docNo}</title><script src="https://cdn.tailwindcss.com/3.4.17"><\/script><style>#receipt-items-container,#receipt-items-container-2{max-height:none!important;overflow:visible!important;}@media print{body{background:white!important;padding:0!important;}#dual-print-wrap{display:block!important;}#dual-print-wrap>div{margin-bottom:16px!important;}.receipt-item-row{break-inside:avoid;page-break-inside:avoid;}}</style></head><body class="p-6 bg-slate-50"><div class="max-w-3xl mx-auto bg-white p-6 rounded-2xl border border-slate-300"><div id="dual-print-wrap" class="grid grid-cols-1 md:grid-cols-2 gap-4">${area}</div></div></body></html>`;
             const a = document.createElement('a');
             a.href = URL.createObjectURL(new Blob([out], { type: 'text/html;charset=utf-8' }));
             a.download = `PIPI雙聯明細單_${docNo}.html`;
@@ -3586,12 +3647,12 @@
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(
                 (appState.staff || []).map((s, i) => ({ '員工編號': s.isFixedAccount ? 'STF-FIXED' : `STF-${i + 1}`, '員工登入帳號': s.email, '員工姓名': s.name || s.email, '職稱': s.role || '一般銷售員', '登入密碼': s.isFixedAccount ? '25508846' : String(s.pin || '0000') }))
             ), '1_員工帳號密碼');
-            const prodWs = XLSX.utils.json_to_sheet((appState.products || []).length ? (appState.products || []).map(p => ({ '品號/條碼': /^\d+$/.test(String(p.code)) ? Number(p.code) : p.code, '商品名稱': p.name, '分類': p.category, '進貨價': p.cost, '市場價': p.marketPrice ?? p.price, '售價': p.price, '庫存數量': p.stock })) : [{ '品號/條碼': '', '商品名稱': '', '分類': '', '進貨價': '', '市場價': '', '售價': '', '庫存數量': '' }]);
-            prodWs['!cols'] = [{ wpx: 110 }, { wpx: 150 }, { wpx: 110 }, { wpx: 95 }, { wpx: 95 }, { wpx: 95 }, { wpx: 95 }];
+            const prodWs = XLSX.utils.json_to_sheet((appState.products || []).length ? (appState.products || []).map(p => ({ '品號/條碼': /^\d+$/.test(String(p.code)) ? Number(p.code) : p.code, '商品名稱': p.name, '分類': p.category, '單位': p.unit || '件', '進貨價': p.cost, '市場價': p.marketPrice ?? p.price, '售價': p.price, '庫存數量': p.stock })) : [{ '品號/條碼': '', '商品名稱': '', '分類': '', '單位': '', '進貨價': '', '市場價': '', '售價': '', '庫存數量': '' }]);
+            prodWs['!cols'] = [{ wpx: 110 }, { wpx: 150 }, { wpx: 110 }, { wpx: 70 }, { wpx: 95 }, { wpx: 95 }, { wpx: 95 }, { wpx: 95 }];
             XLSX.utils.book_append_sheet(wb, prodWs, '2_貨物資料與庫存');
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((appState.orders || []).map(o => ({ '單號': o.orderNo, '時間': o.time, '客戶': o.memberName, '實收總額': o.total, '發票稅': o.invoiceTax || 0, '淨利': o.profit || 0 }))), '3_每日銷售明細');
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((appState.attendance || []).map(a => ({ '日期': a.date, '員工': a.account, '上班': a.clockIn, '下班': a.clockOut || '值勤中', '工時': a.hours || 0 }))), '4_員工打卡紀錄');
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((appState.preorders || []).map(p => ({ '預購單號': p.preorderNo, '客人': p.customerName, '電話': p.phone, '商品': p.itemName, '進貨價': p.unitCost, '市場價': p.marketPrice ?? p.unitPrice, '預購售價': p.unitPrice, '已收訂金': p.depositPaid, '待補尾款': p.balanceDue, '狀態': p.status }))), '5_預購商品紀錄');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((appState.preorders || []).map(p => ({ '預購單號': p.preorderNo, '客人': p.customerName, '電話': p.phone, '商品': p.itemName, '單位': p.unit || '件', '數量': p.qty || 1, '進貨價': p.unitCost, '市場價': p.marketPrice ?? p.unitPrice, '預購售價': p.unitPrice, '已收訂金': p.depositPaid, '待補尾款': p.balanceDue, '狀態': p.status }))), '5_預購商品紀錄');
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((appState.transfers || []).map(t => ({ '調貨單號': t.transferNo, '方向': t.direction, '同行': t.peerName, '商品': t.prodName, '數量': t.qty, '總額': t.total }))), '6_同行調貨紀錄');
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
                 ...(appState.members || []).map(m => ({ '編號': m.id, '名稱/店名': m.name, '身份類別': m.tier || '一般會員', '聯絡電話': m.phone, '聯絡人/LINE': '', '累積消費': m.spent || 0, '目前點數': m.points || 0, '備註': '門市會員' })),
@@ -4234,14 +4295,14 @@
                 showToast(cnt ? `已為 ${cnt} 項低庫存商品各補貨 +20 件` : '目前所有商品庫存皆充足');
             });
             document.getElementById('export-inventory-csv-btn').addEventListener('click', () => {
-                const rows = [['品號/條碼', '商品名稱', '分類', '進貨價', '市場價', '售價', '現有庫存']];
-                appState.products.forEach(p => rows.push([p.code, p.name, p.category, p.cost, p.marketPrice ?? p.price, p.price, p.stock]));
+                const rows = [['品號/條碼', '商品名稱', '分類', '單位', '進貨價', '市場價', '售價', '現有庫存']];
+                appState.products.forEach(p => rows.push([p.code, p.name, p.category, p.unit || '件', p.cost, p.marketPrice ?? p.price, p.price, p.stock]));
                 downloadCSV('PIPI結帳系統_庫存報表.csv', rows);
             });
             document.getElementById('download-excel-template-btn').addEventListener('click', () => {
                 const sample = [
-                    ['品號/條碼', '商品名稱', '分類', '進貨價', '市場價', '售價', '進貨數量'],
-                    [47100001, '[範例] 商品名稱', '自訂分類', 35, 60, 50, 100]
+                    ['品號/條碼', '商品名稱', '分類', '單位', '進貨價', '市場價', '售價', '進貨數量'],
+                    [47100001, '[範例] 商品名稱', '自訂分類', '包', 35, 60, 50, 100]
                 ];
                 const ws = XLSX.utils.aoa_to_sheet(sample);
                 // 條碼欄設為可完整容納 8 位數全數字之寬度且格式為 00000000；商品名稱欄寬固定設為 150px；其餘欄位設為塞得下標題與數值之寬度
@@ -4249,6 +4310,7 @@
                     { wpx: 110 }, // 品號/條碼 (8位數全數字寬度)
                     { wpx: 150 }, // 商品名稱 (固定 150)
                     { wpx: 110 }, // 分類
+                    { wpx: 70 },  // 單位
                     { wpx: 95 },  // 進貨價
                     { wpx: 95 },  // 市場價
                     { wpx: 95 },  // 售價
@@ -4258,7 +4320,7 @@
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, '商品進貨清單');
                 XLSX.writeFile(wb, 'PIPI結帳系統_預設商品進貨Excel表.xlsx');
-                showToast('📄 已下載預設商品進貨 Excel 表（8位數純數字條碼欄＋商品名稱寬 150）');
+                showToast('📄 已下載預設商品進貨 Excel 表（含商品單位、8位數純數字條碼欄＋商品名稱寬 150）');
             });
             document.getElementById('toggle-sample-preview-btn').addEventListener('click', () => {
                 document.getElementById('excel-sample-preview-box').classList.toggle('hidden');
@@ -4274,6 +4336,9 @@
                         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
                         let added = 0;
                         const cleanNum = (v) => parseFloat(String(v || '0').replace(/,/g, '').trim()) || 0;
+                        const headerRow = (rows[0] || []).map(h => String(h || '').trim());
+                        const hasUnitCol = headerRow.some(h => h.includes('單位'));
+                        const idxUnit = hasUnitCol ? headerRow.findIndex(h => h.includes('單位')) : -1;
                         for (let i = 1; i < rows.length; i++) {
                             const r = rows[i];
                             if (!r || (!String(r[0] || '').trim() && !String(r[1] || '').trim())) continue;
@@ -4282,14 +4347,18 @@
                             const rawCode = String(r[0] || '').replace(/,/g, '').trim();
                             const code = rawCode || String(10000000 + appState.products.length + i);
                             const cat = String(r[2] || '未分類').trim();
-                            const cost = Math.max(0, cleanNum(r[3]));
-                            const mkt = Math.max(0, cleanNum(r[4]));
-                            const price = Math.max(0, cleanNum(r[5]) || mkt || 50);
-                            const qty = Math.max(0, Math.round(cleanNum(r[6])));
+                            const rowHasUnit = hasUnitCol || (r.length >= 8 && isNaN(parseFloat(String(r[3] || '').replace(/,/g, '').trim())));
+                            const uIdx = idxUnit >= 0 ? idxUnit : (rowHasUnit ? 3 : -1);
+                            const unit = uIdx >= 0 ? (String(r[uIdx] || '').trim() || '件') : '件';
+                            const numStart = rowHasUnit ? 4 : 3;
+                            const cost = Math.max(0, cleanNum(r[numStart]));
+                            const mkt = Math.max(0, cleanNum(r[numStart + 1]));
+                            const price = Math.max(0, cleanNum(r[numStart + 2]) || mkt || 50);
+                            const qty = Math.max(0, Math.round(cleanNum(r[numStart + 3])));
                             if (!appState.categories.includes(cat)) appState.categories.push(cat);
                             const ex = appState.products.find(p => p.code === code);
-                            if (ex) { ex.stock += qty; ex.cost = cost; ex.marketPrice = mkt || price; ex.price = price; }
-                            else { appState.products.push({ id: `P${Date.now()}_${i}`, code, name, category: cat, cost, marketPrice: mkt || price, price, stock: qty, icon: '📦' }); added++; }
+                            if (ex) { ex.stock += qty; ex.cost = cost; ex.marketPrice = mkt || price; ex.price = price; if (unit) ex.unit = unit; }
+                            else { appState.products.push({ id: `P${Date.now()}_${i}`, code, name, category: cat, unit, cost, marketPrice: mkt || price, price, stock: qty, icon: '📦' }); added++; }
                         }
                         saveState();
                         refreshAllViews();
@@ -4338,7 +4407,13 @@
                 });
                 const showSelectedInfo = () => {
                     const chosen = preProds.find(x => x.id === sel.value);
-                    if (!chosen) { infoBox.classList.add('hidden'); return; }
+                    const qtyUnitEl = document.getElementById('pre-qty-unit-label');
+                    if (!chosen) {
+                        infoBox.classList.add('hidden');
+                        if (qtyUnitEl) qtyUnitEl.textContent = '件';
+                        return;
+                    }
+                    if (qtyUnitEl) qtyUnitEl.textContent = chosen.unit || '件';
                     infoBox.classList.remove('hidden');
                     infoBox.innerHTML = `
                         <span>分類：<strong>${chosen.category}</strong></span>
@@ -4414,7 +4489,7 @@
                 openReceiptModal({
                     orderNo: preorderNo, time: createdAt, memberName: `${customerName} (${phone}) [預購訂金憑證]`,
                     payMethod, subtotal: totalPrice, discount: 0, invoiceTax: 0, total: depositPaid,
-                    items: [{ name: `[預購] ${itemName} (總價$${totalPrice}/已收訂金$${depositPaid}/尾款$${balanceDue})`, price: unitPrice, qty, lineTotal: totalPrice }]
+                    items: [{ id: selectedProd.id, name: `[預購] ${itemName} (總價$${totalPrice}/已收訂金$${depositPaid}/尾款$${balanceDue})`, unit: selectedProd.unit || '件', price: unitPrice, qty, lineTotal: totalPrice }]
                 });
             });
             document.getElementById('preorder-search-input').addEventListener('input', renderPreorders);
