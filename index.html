@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PIPI結帳系統 - 全雲端免費零售業管理與POS系統</title>
+    <title>PIPI POS-結帳系統 - 全雲端免費零售業管理與POS系統</title>
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -383,7 +383,7 @@
             <!-- Excel Batch Upload Box -->
             <div class="bg-indigo-50/60 p-4 rounded-2xl border border-indigo-200 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="text-xs sm:text-sm font-bold text-indigo-950">📤 Excel 批量進貨上傳（支援：品號、名稱、分類、單位、進貨價、市場價、售價、進貨數量）</div>
+                    <div class="text-xs sm:text-sm font-bold text-indigo-950">📤 Excel 批量進貨上傳（支援：商品狀態［預購商品/不是預購商品］、品號、名稱、分類、單位、進貨價、市場價、售價、進貨數量）</div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button id="download-excel-template-btn" type="button" class="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 rounded-xl text-xs font-bold transition">
                             📄 下載進貨範例 Excel (.xlsx)
@@ -403,6 +403,7 @@
                                 <th class="py-2 px-3 border-r border-slate-200">商品名稱</th>
                                 <th class="py-2 px-3 border-r border-slate-200">分類</th>
                                 <th class="py-2 px-3 border-r border-slate-200 text-center">單位</th>
+                                <th class="py-2 px-3 border-r border-slate-200 text-center">商品狀態 (預購商品/不是預購商品)</th>
                                 <th class="py-2 px-3 border-r border-slate-200 text-right">進貨價</th>
                                 <th class="py-2 px-3 border-r border-slate-200 text-right">市場價</th>
                                 <th class="py-2 px-3 border-r border-slate-200 text-right">售價</th>
@@ -415,6 +416,7 @@
                                 <td class="py-1.5 px-3 border-r border-slate-200 font-sans w-[150px]">範例商品 A</td>
                                 <td class="py-1.5 px-3 border-r border-slate-200 font-sans">自訂分類名稱</td>
                                 <td class="py-1.5 px-3 border-r border-slate-200 font-sans text-center">包</td>
+                                <td class="py-1.5 px-3 border-r border-slate-200 font-sans text-center">不是預購商品</td>
                                 <td class="py-1.5 px-3 border-r border-slate-200 text-right">35</td>
                                 <td class="py-1.5 px-3 border-r border-slate-200 text-right">60</td>
                                 <td class="py-1.5 px-3 border-r border-slate-200 text-right font-bold text-blue-600">50</td>
@@ -1490,9 +1492,9 @@
         <div class="max-w-lg w-full my-auto space-y-4">
             <div class="text-center space-y-1">
                 <div class="inline-flex items-center gap-2 bg-blue-600 text-white font-extrabold px-3 py-1 rounded-full text-xs shadow">
-                    <span>🔒 PIPI結帳系統 — 專屬門禁登錄系統</span>
+                    <span>🔒 PIPI POS-結帳系統 — 專屬門禁登錄系統</span>
                 </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">歡迎進入 PIPI結帳系統</h1>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">歡迎進入 PIPI POS-結帳系統</h1>
                 <p class="text-xs text-slate-400">⚠️ 本網站不開放外部自行註冊，所有員工帳號均須由總管理員後台新增配發</p>
             </div>
 
@@ -3647,8 +3649,8 @@
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(
                 (appState.staff || []).map((s, i) => ({ '員工編號': s.isFixedAccount ? 'STF-FIXED' : `STF-${i + 1}`, '員工登入帳號': s.email, '員工姓名': s.name || s.email, '職稱': s.role || '一般銷售員', '登入密碼': s.isFixedAccount ? '25508846' : String(s.pin || '0000') }))
             ), '1_員工帳號密碼');
-            const prodWs = XLSX.utils.json_to_sheet((appState.products || []).length ? (appState.products || []).map(p => ({ '品號/條碼': /^\d+$/.test(String(p.code)) ? Number(p.code) : p.code, '商品名稱': p.name, '分類': p.category, '單位': p.unit || '件', '進貨價': p.cost, '市場價': p.marketPrice ?? p.price, '售價': p.price, '庫存數量': p.stock })) : [{ '品號/條碼': '', '商品名稱': '', '分類': '', '單位': '', '進貨價': '', '市場價': '', '售價': '', '庫存數量': '' }]);
-            prodWs['!cols'] = [{ wpx: 110 }, { wpx: 150 }, { wpx: 110 }, { wpx: 70 }, { wpx: 95 }, { wpx: 95 }, { wpx: 95 }, { wpx: 95 }];
+            const prodWs = XLSX.utils.json_to_sheet((appState.products || []).length ? (appState.products || []).map(p => ({ '品號/條碼': /^\d+$/.test(String(p.code)) ? Number(p.code) : p.code, '商品名稱': p.name, '分類': p.category, '單位': p.unit || '件', '商品狀態': p.isPreorder ? '預購商品' : '不是預購商品', '進貨價': p.cost, '市場價': p.marketPrice ?? p.price, '售價': p.price, '庫存數量': p.stock })) : [{ '品號/條碼': '', '商品名稱': '', '分類': '', '單位': '', '商品狀態': '', '進貨價': '', '市場價': '', '售價': '', '庫存數量': '' }]);
+            prodWs['!cols'] = [{ wpx: 110 }, { wpx: 150 }, { wpx: 110 }, { wpx: 70 }, { wpx: 135 }, { wpx: 95 }, { wpx: 95 }, { wpx: 95 }, { wpx: 95 }];
             XLSX.utils.book_append_sheet(wb, prodWs, '2_貨物資料與庫存');
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((appState.orders || []).map(o => ({ '單號': o.orderNo, '時間': o.time, '客戶': o.memberName, '實收總額': o.total, '發票稅': o.invoiceTax || 0, '淨利': o.profit || 0 }))), '3_每日銷售明細');
             XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((appState.attendance || []).map(a => ({ '日期': a.date, '員工': a.account, '上班': a.clockIn, '下班': a.clockOut || '值勤中', '工時': a.hours || 0 }))), '4_員工打卡紀錄');
@@ -4295,14 +4297,15 @@
                 showToast(cnt ? `已為 ${cnt} 項低庫存商品各補貨 +20 件` : '目前所有商品庫存皆充足');
             });
             document.getElementById('export-inventory-csv-btn').addEventListener('click', () => {
-                const rows = [['品號/條碼', '商品名稱', '分類', '單位', '進貨價', '市場價', '售價', '現有庫存']];
-                appState.products.forEach(p => rows.push([p.code, p.name, p.category, p.unit || '件', p.cost, p.marketPrice ?? p.price, p.price, p.stock]));
+                const rows = [['品號/條碼', '商品名稱', '分類', '單位', '商品狀態', '進貨價', '市場價', '售價', '現有庫存']];
+                appState.products.forEach(p => rows.push([p.code, p.name, p.category, p.unit || '件', p.isPreorder ? '預購商品' : '不是預購商品', p.cost, p.marketPrice ?? p.price, p.price, p.stock]));
                 downloadCSV('PIPI結帳系統_庫存報表.csv', rows);
             });
             document.getElementById('download-excel-template-btn').addEventListener('click', () => {
                 const sample = [
-                    ['品號/條碼', '商品名稱', '分類', '單位', '進貨價', '市場價', '售價', '進貨數量'],
-                    [47100001, '[範例] 商品名稱', '自訂分類', '包', 35, 60, 50, 100]
+                    ['品號/條碼', '商品名稱', '分類', '單位', '商品狀態(預購商品/不是預購商品)', '進貨價', '市場價', '售價', '進貨數量'],
+                    [47100001, '[範例] 現貨商品名稱', '自訂分類', '包', '不是預購商品', 35, 60, 50, 100],
+                    [47100002, '[範例] 預購商品名稱', '自訂分類', '盒', '預購商品', 0, 0, 0, 0]
                 ];
                 const ws = XLSX.utils.aoa_to_sheet(sample);
                 // 條碼欄設為可完整容納 8 位數全數字之寬度且格式為 00000000；商品名稱欄寬固定設為 150px；其餘欄位設為塞得下標題與數值之寬度
@@ -4311,16 +4314,18 @@
                     { wpx: 150 }, // 商品名稱 (固定 150)
                     { wpx: 110 }, // 分類
                     { wpx: 70 },  // 單位
+                    { wpx: 190 }, // 商品狀態(預購商品/不是預購商品)
                     { wpx: 95 },  // 進貨價
                     { wpx: 95 },  // 市場價
                     { wpx: 95 },  // 售價
                     { wpx: 95 }   // 進貨數量
                 ];
                 if (ws['A2']) ws['A2'].z = '00000000';
+                if (ws['A3']) ws['A3'].z = '00000000';
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, '商品進貨清單');
                 XLSX.writeFile(wb, 'PIPI結帳系統_預設商品進貨Excel表.xlsx');
-                showToast('📄 已下載預設商品進貨 Excel 表（含商品單位、8位數純數字條碼欄＋商品名稱寬 150）');
+                showToast('📄 已下載預設商品進貨 Excel 表（含商品單位、預購商品/不是預購商品、8位數純數字條碼欄＋商品名稱寬 150）');
             });
             document.getElementById('toggle-sample-preview-btn').addEventListener('click', () => {
                 document.getElementById('excel-sample-preview-box').classList.toggle('hidden');
@@ -4337,8 +4342,14 @@
                         let added = 0;
                         const cleanNum = (v) => parseFloat(String(v || '0').replace(/,/g, '').trim()) || 0;
                         const headerRow = (rows[0] || []).map(h => String(h || '').trim());
-                        const hasUnitCol = headerRow.some(h => h.includes('單位'));
-                        const idxUnit = hasUnitCol ? headerRow.findIndex(h => h.includes('單位')) : -1;
+                        const idxUnit = headerRow.findIndex(h => h.includes('單位'));
+                        const idxStatus = headerRow.findIndex(h => h.includes('商品狀態') || h.includes('預購'));
+                        const idxCost = headerRow.findIndex(h => h.includes('進貨價'));
+                        const idxMkt = headerRow.findIndex(h => h.includes('市場價'));
+                        const idxPrice = headerRow.findIndex(h => h.includes('售價'));
+                        const idxQty = headerRow.findIndex(h => h.includes('數量') || h.includes('庫存'));
+                        const hasUnitCol = idxUnit >= 0;
+                        const hasStatusCol = idxStatus >= 0;
                         for (let i = 1; i < rows.length; i++) {
                             const r = rows[i];
                             if (!r || (!String(r[0] || '').trim() && !String(r[1] || '').trim())) continue;
@@ -4350,15 +4361,26 @@
                             const rowHasUnit = hasUnitCol || (r.length >= 8 && isNaN(parseFloat(String(r[3] || '').replace(/,/g, '').trim())));
                             const uIdx = idxUnit >= 0 ? idxUnit : (rowHasUnit ? 3 : -1);
                             const unit = uIdx >= 0 ? (String(r[uIdx] || '').trim() || '件') : '件';
-                            const numStart = rowHasUnit ? 4 : 3;
-                            const cost = Math.max(0, cleanNum(r[numStart]));
-                            const mkt = Math.max(0, cleanNum(r[numStart + 1]));
-                            const price = Math.max(0, cleanNum(r[numStart + 2]) || mkt || 50);
-                            const qty = Math.max(0, Math.round(cleanNum(r[numStart + 3])));
+                            const rawStatus = hasStatusCol ? String(r[idxStatus] || '').trim() : '';
+                            const isPreorder = rawStatus === '預購商品';
+                            const numStart = (hasUnitCol && hasStatusCol) ? 5 : (rowHasUnit ? 4 : 3);
+                            const cost = Math.max(0, cleanNum(idxCost >= 0 ? r[idxCost] : r[numStart]));
+                            const mkt = Math.max(0, cleanNum(idxMkt >= 0 ? r[idxMkt] : r[numStart + 1]));
+                            const price = Math.max(0, cleanNum(idxPrice >= 0 ? r[idxPrice] : r[numStart + 2]) || mkt || (isPreorder ? 0 : 50));
+                            const qty = Math.max(0, Math.round(cleanNum(idxQty >= 0 ? r[idxQty] : r[numStart + 3])));
                             if (!appState.categories.includes(cat)) appState.categories.push(cat);
                             const ex = appState.products.find(p => p.code === code);
-                            if (ex) { ex.stock += qty; ex.cost = cost; ex.marketPrice = mkt || price; ex.price = price; if (unit) ex.unit = unit; }
-                            else { appState.products.push({ id: `P${Date.now()}_${i}`, code, name, category: cat, unit, cost, marketPrice: mkt || price, price, stock: qty, icon: '📦' }); added++; }
+                            if (ex) {
+                                ex.stock += qty;
+                                ex.cost = cost;
+                                ex.marketPrice = mkt || price;
+                                ex.price = price;
+                                if (unit) ex.unit = unit;
+                                if (hasStatusCol && rawStatus) { ex.isPreorder = isPreorder; ex.icon = isPreorder ? '🎁' : '📦'; }
+                            } else {
+                                appState.products.push({ id: `P${Date.now()}_${i}`, code, name, category: cat, unit, isPreorder, arrivalDate: isPreorder ? '不確定' : '', releaseDate: '', cost, marketPrice: mkt || price, price, stock: isPreorder ? 0 : qty, icon: isPreorder ? '🎁' : '📦' });
+                                added++;
+                            }
                         }
                         saveState();
                         refreshAllViews();
